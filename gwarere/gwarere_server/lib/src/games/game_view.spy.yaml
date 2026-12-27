@@ -1,0 +1,4 @@
+### Base type for the part of a round one player may see. Each game defines
+### its own concrete subclasses.
+class: GameView
+sealed: true

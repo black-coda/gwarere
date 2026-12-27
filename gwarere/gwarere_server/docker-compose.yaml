@@ -1,0 +1,30 @@
+services:
+  # Development services
+  postgres:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: gwarere
+      POSTGRES_PASSWORD: "wjs5S0ZtRlOP406j-scqQtGIPxLXjegE"
+    volumes:
+      - gwarere_data:/var/lib/postgresql/data
+
+
+  # Test services
+  postgres_test:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "9090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: gwarere_test
+      POSTGRES_PASSWORD: "gvhNyUeGV1DmrzHnQaQRiABp1q3YyQwO"
+    volumes:
+      - gwarere_test_data:/var/lib/postgresql/data
+
+
+volumes:
+  gwarere_data:
+  gwarere_test_data:

@@ -1,0 +1,5 @@
+### What a player needs to open the lobby of a room they just created.
+class: CreatedRoom
+fields:
+  roomId: int
+  code: String

@@ -1,0 +1,6 @@
+### Internal wake-up posted on the room channel after each change. Watchers
+### reload their own view when they receive it.
+class: RoomChanged
+serverOnly: true
+fields:
+  version: int

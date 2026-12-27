@@ -1,0 +1,10 @@
+### Machine-readable reason for a [RoomException], so the app can react
+### without parsing the player-facing message.
+enum: RoomErrorCode
+serialized: byName
+values:
+  - invalidInput
+  - roomNotFound
+  - notMember
+  - alreadyStarted
+  - rateLimited

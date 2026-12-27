@@ -1,0 +1,9 @@
+### One round of a game. Game state lives in [stateJson] so a new game needs
+### no new table.
+class: Round
+table: round
+fields:
+  roomId: int, relation(parent=room)
+  number: int
+  stateJson: String
+  deadline: DateTime?

@@ -1,0 +1,5 @@
+### An error in a room action that the player can read and act on.
+exception: RoomException
+fields:
+  message: String
+  code: RoomErrorCode

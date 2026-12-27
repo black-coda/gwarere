@@ -1,0 +1,19 @@
+### One player's view of a room and its current round. Built per watcher, so
+### no player receives another player's secret.
+class: RoomView
+fields:
+  roomId: int
+  code: String
+  status: RoomStatus
+  hostId: String
+  gameId: String
+  duplicatePoints: int
+  players: List<PlayerView>
+  ### Engine phase, for example `answering`, `review` or `results`. Null in the
+  ### lobby.
+  phase: String?
+  roundNumber: int?
+  ### Sent by the server so a wrong phone clock does no harm.
+  secondsLeft: int?
+  gameView: GameView?
+  version: int

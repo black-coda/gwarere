@@ -1,0 +1,9 @@
+anonymousIdp:
+  - login:
+jwtRefresh:
+  - refreshAccessToken:
+room:
+  - createRoom:
+  - joinRoom:
+  - watchRoom:
+  - leaveRoom:

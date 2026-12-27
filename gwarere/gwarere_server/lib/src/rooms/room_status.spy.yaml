@@ -1,0 +1,7 @@
+### Lifecycle of a room.
+enum: RoomStatus
+serialized: byName
+values:
+  - lobby
+  - playing
+  - finished

@@ -1,0 +1,12 @@
+### A signed-in user who has joined a room.
+class: Player
+table: player
+fields:
+  roomId: int, relation(parent=room)
+  userId: String
+  name: String
+  score: int
+indexes:
+  player_room_user_idx:
+    fields: roomId, userId
+    unique: true

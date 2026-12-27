@@ -1,0 +1,7 @@
+### What every member of a room may see about one player.
+class: PlayerView
+fields:
+  userId: String
+  name: String
+  score: int
+  isHost: bool
