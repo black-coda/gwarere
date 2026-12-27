@@ -1,3 +1,5 @@
+import 'package:flutter/physics.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
 
@@ -92,7 +94,7 @@ class GNavBar extends StatelessWidget {
   }
 }
 
-class _GNavButton extends StatelessWidget {
+class _GNavButton extends StatefulWidget {
   const _GNavButton({
     required this.destination,
     required this.selected,
@@ -112,30 +114,75 @@ class _GNavButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_GNavButton> createState() => _GNavButtonState();
+}
+
+class _GNavButtonState extends State<_GNavButton>
+    with SingleTickerProviderStateMixin {
+  /// The bounce the chosen icon gives when it is chosen: a spring that
+  /// starts and ends on 1, so it overshoots once and settles back.
+  late final AnimationController _pop = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 400),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _pop.value = 1;
+  }
+
+  @override
+  void didUpdateWidget(_GNavButton old) {
+    super.didUpdateWidget(old);
+    if (!old.selected && widget.selected) _bounce();
+  }
+
+  @override
+  void dispose() {
+    _pop.dispose();
+    super.dispose();
+  }
+
+  void _bounce() {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    _pop.stop();
+    _pop.animateWith(SpringSimulation(bouncySpring, 1, 1, 4));
+  }
+
+  @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final dimension = big ? 56.0 : 50.0;
+    final dimension = widget.big ? 56.0 : 50.0;
     final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
     return Bouncy(
-      onTap: onTap,
-      semanticLabel: destination.label,
-      selected: selected,
-      child: AnimatedContainer(
-        duration: reduceMotion
-            ? Duration.zero
-            : const Duration(milliseconds: 220),
-        curve: Curves.easeOut,
-        width: dimension,
-        height: dimension,
-        decoration: BoxDecoration(
-          color: selected ? accent : scheme.surface,
-          shape: BoxShape.circle,
-        ),
-        child: Icon(
-          destination.icon,
-          size: big ? 26 : 22,
-          color: selected ? onAccent : scheme.onSurface,
+      onTap: () {
+        HapticFeedback.selectionClick();
+        widget.onTap();
+      },
+      semanticLabel: widget.destination.label,
+      selected: widget.selected,
+      child: AnimatedBuilder(
+        animation: _pop,
+        builder: (context, child) =>
+            Transform.scale(scale: _pop.value, child: child),
+        child: AnimatedContainer(
+          duration: reduceMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+          width: dimension,
+          height: dimension,
+          decoration: BoxDecoration(
+            color: widget.selected ? widget.accent : scheme.surface,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            widget.destination.icon,
+            size: widget.big ? 26 : 22,
+            color: widget.selected ? widget.onAccent : scheme.onSurface,
+          ),
         ),
       ),
     );

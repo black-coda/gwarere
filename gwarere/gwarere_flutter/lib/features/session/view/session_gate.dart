@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
@@ -114,11 +116,12 @@ class _StartingView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const GameCharacter.named(
-                character: 'ada',
-                size: 120,
-                semanticLabel: 'Ada, your guide',
-              ),
+              // const GameCharacter.named(
+              //   character: 'ada',
+              //   size: 120,
+              //   semanticLabel: 'Ada, your guide',
+              // ),
+              NameReveal(),
               const SizedBox(height: GSpace.md),
               CircularProgressIndicator(
                 color: scheme.onSurface,
@@ -161,3 +164,162 @@ class _FailedView extends StatelessWidget {
     );
   }
 }
+
+
+class NameReveal extends StatefulWidget {
+  const NameReveal({super.key});
+
+  @override
+  State<NameReveal> createState() => _NameRevealState();
+}
+
+class _NameRevealState extends State<NameReveal>
+    with SingleTickerProviderStateMixin {
+  // character, language, start angle, final place (0 = left)
+  static const _mascots = [
+    ('baba', 'Hausa', 150.0, 1),
+    ('tomiwa', 'Yoruba', 90.0, 2),
+    ('ada', 'Igbo', 30.0, 0),
+  ];
+
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3600),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+    } else {
+      _controller.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  double _part(double from, double to, Curve curve) =>
+      Interval(from, to, curve: curve).transform(_controller.value);
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      // Tap to skip. Tap again to replay.
+      onTap: () => _controller.isAnimating
+          ? _controller.value = 1
+          : _controller.forward(from: 0),
+      child: LayoutBuilder(
+        builder: (context, box) => AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => _scene(box.maxWidth),
+        ),
+      ),
+    );
+  }
+
+  Widget _scene(double width) {
+    final size = width * 0.28;
+    final radius = (width - size) / (2 * math.cos(math.pi / 6));
+    final turn = _part(0, 0.55, Curves.easeInOutCubic);
+    final line = _part(0.55, 0.78, Curves.easeOutBack);
+    final show = _part(0.70, 0.80, Curves.easeIn);
+    final join = _part(0.82, 1, Curves.easeInOutCubic);
+    final rowTop = radius / 2;
+
+    return SizedBox(
+      width: width,
+      height: radius * 2 + size + 24,
+      child: Stack(
+        children: [
+          for (final (name, language, start, place) in _mascots)
+            _mascot(
+              name,
+              language,
+              start,
+              place,
+              width: width,
+              size: size,
+              radius: radius,
+              turn: turn,
+              line: line,
+            ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: rowTop + size + 12,
+            child: Opacity(
+              opacity: show,
+              child: Semantics(
+                label: 'Gwaréré',
+                excludeSemantics: true,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final part in const ['Gw', 'a', 'réré'])
+                        Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: width * 0.07 * (1 - join),
+                          ),
+                          child: Text(
+                            part,
+                            style: const TextStyle(
+                              fontSize: 48,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _mascot(
+    String name,
+    String language,
+    double start,
+    int place, {
+    required double width,
+    required double size,
+    required double radius,
+    required double turn,
+    required double line,
+  }) {
+    final angle = (start - 360 * turn) * math.pi / 180;
+    final onCircle = Offset(
+      width / 2 + radius * math.cos(angle) - size / 2,
+      radius * (1 - math.sin(angle)),
+    );
+    final inRow = Offset(width * (2 * place + 1) / 6 - size / 2, radius / 2);
+    final position = Offset.lerp(onCircle, inRow, line)!;
+
+    return Positioned(
+      left: position.dx,
+      top: position.dy,
+      width: size,
+      child: GameCharacter.named(
+        character: name,
+        size: size,
+        semanticLabel: '$language mascot',
+      ),
+    );
+  }
+}
+
+

@@ -1,5 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+/// The spring from the UI and UX guide: drops, bounces, flicks and the
+/// settle of a card that has been let go. `damping` below critical, so
+/// things land with a small overshoot instead of stopping dead.
+const bouncySpring = SpringDescription(mass: 1, stiffness: 300, damping: 18);
+
 abstract final class GFonts {
   // Families (must match pubspec.yaml)
   static const String inter = 'Inter';

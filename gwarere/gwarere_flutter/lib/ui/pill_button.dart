@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
 
@@ -60,8 +61,18 @@ class SoftButton extends StatelessWidget {
       alpha: onPressed != null ? 1 : (loading ? 0.85 : 0.42),
     );
 
+    // The squash comes from Bouncy; the light tap under the finger comes
+    // from here, so every pill in the app answers the same way.
+    final action = onPressed;
+    final press = enabled && action != null
+        ? () {
+            HapticFeedback.lightImpact();
+            action();
+          }
+        : null;
+
     return Bouncy(
-      onTap: enabled ? onPressed : null,
+      onTap: press,
       semanticLabel: label,
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
@@ -213,6 +224,7 @@ class _PillButtonState extends State<_PillButton> {
               onTap: _enabled ? widget.onPressed : null,
               onHighlightChanged: (highlighted) {
                 if (!isActive || _pressed == highlighted) return;
+                if (highlighted) HapticFeedback.lightImpact();
                 setState(() => _pressed = highlighted);
               },
               splashFactory: NoSplash.splashFactory,

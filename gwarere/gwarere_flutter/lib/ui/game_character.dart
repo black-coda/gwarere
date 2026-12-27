@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as m;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
@@ -8,13 +9,6 @@ import '../core/theme.dart';
 
 export '../core/player_character.dart'
     show defaultCharacterFor, playerCharacters;
-
-/// The spring from the UI and UX guide, used for drops, bounces and flicks.
-const SpringDescription bouncySpring = SpringDescription(
-  mass: 1,
-  stiffness: 300,
-  damping: 18,
-);
 
 /// The product moods from the UI and UX guide.
 ///
@@ -54,6 +48,7 @@ class GameCharacter extends StatefulWidget {
     this.showShadow = true,
     this.still = false,
     this.border = 4,
+    this.reactsToTap = false,
   }) : userId = userId,
        character = character ?? characterFor(userId);
 
@@ -66,6 +61,7 @@ class GameCharacter extends StatefulWidget {
     this.showShadow = true,
     this.still = false,
     this.border = 4,
+    this.reactsToTap = false,
   }) : userId = null;
 
   final String? userId;
@@ -76,6 +72,11 @@ class GameCharacter extends StatefulWidget {
   /// Keeps the sticker still (no blinking, moves or bob), for example while
   /// the player is typing so the character stays out of the way.
   final bool still;
+
+  /// Answers a tap with a jump, a wink or a laugh, picked at random. Home
+  /// turns this on for the player's own character; list rows leave it off so
+  /// a row tap belongs to the row.
+  final bool reactsToTap;
 
   /// What screen readers say, such as "Ada, happy". Without a label an
   /// untappable character is treated as decoration.
@@ -93,9 +94,14 @@ class GameCharacter extends StatefulWidget {
 }
 
 class _GameCharacterState extends State<GameCharacter>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final StickerController _controller = StickerController();
+  final m.Random _random = m.Random();
   late final AnimationController _bob;
+
+  /// The slow in-and-out of an idle character breathing.
+  late final AnimationController _breath;
+  Timer? _moodTimer;
   CharacterMood? _appliedMood;
 
   @override
@@ -104,6 +110,10 @@ class _GameCharacterState extends State<GameCharacter>
     _bob = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
+    );
+    _breath = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3200),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _applyMood(animate: true);
@@ -114,6 +124,7 @@ class _GameCharacterState extends State<GameCharacter>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _syncBob();
+    _syncBreath();
   }
 
   @override
@@ -122,14 +133,19 @@ class _GameCharacterState extends State<GameCharacter>
     if (oldWidget.mood != widget.mood) {
       _applyMood(animate: true);
     }
-    if (oldWidget.mood != widget.mood || oldWidget.still != widget.still) {
+    if (oldWidget.mood != widget.mood ||
+        oldWidget.still != widget.still ||
+        oldWidget.size != widget.size) {
       _syncBob();
+      _syncBreath();
     }
   }
 
   @override
   void dispose() {
+    _moodTimer?.cancel();
     _bob.dispose();
+    _breath.dispose();
     super.dispose();
   }
 
@@ -145,6 +161,46 @@ class _GameCharacterState extends State<GameCharacter>
       _bob.stop();
       _bob.value = 0;
     }
+  }
+
+  /// Breathing is the same idea one notch slower: the character and its
+  /// shadow grow and shrink together, so it reads as a chest and not a zoom.
+  void _syncBreath() {
+    final reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final breathing =
+        !reduceMotion && !widget.still && widget.mood == CharacterMood.idle;
+    if (breathing && !_breath.isAnimating) {
+      _breath.repeat(reverse: true);
+    } else if (!breathing && _breath.isAnimating) {
+      _breath.stop();
+      _breath.value = 0;
+    }
+  }
+
+  /// A tap picks one of three answers: a jump, a wink or a laugh. Wobbo's
+  /// own tap already hops the drawing, so the wink and the laugh are the
+  /// ones that need setting and putting back.
+  void _react() {
+    if (widget.still ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+      return;
+    }
+    switch (_random.nextInt(3)) {
+      case 0:
+        _controller.jump();
+      case 1:
+        _flash(Mood.wink);
+      default:
+        _flash(Mood.laugh);
+    }
+  }
+
+  void _flash(String mood) {
+    _moodTimer?.cancel();
+    _controller.go(mood);
+    _moodTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) _controller.go(_wobboState(widget.mood));
+    });
   }
 
   String _wobboState(CharacterMood mood) => switch (mood) {
@@ -188,70 +244,85 @@ class _GameCharacterState extends State<GameCharacter>
     final size = widget.size;
 
     return AnimatedBuilder(
-      animation: _bob,
-      builder: (context, child) => Transform.translate(
-        offset: Offset(
-          0,
-          still ? 0 : -3 * Curves.easeInOut.transform(_bob.value),
-        ),
+      animation: _breath,
+      builder: (context, child) => Transform.scale(
+        // About one and a half per cent: a chest, not a zoom. The shadow is
+        // inside the child, so it grows and shrinks with the character.
+        scale: still
+            ? 1.0
+            : 1 + 0.015 * Curves.easeInOutSine.transform(_breath.value),
         child: child,
       ),
-      child: SizedBox.square(
-        dimension: size,
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            if (!reduceMotion && widget.showShadow)
-              Positioned(
-                bottom: size * 0.02,
-                child: Container(
-                  width: size * 0.54,
-                  height: size * 0.1,
-                  decoration: BoxDecoration(
-                    color: GColors.ink.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.all(
-                      Radius.elliptical(size * 0.27, size * 0.05),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: GColors.ink.withValues(alpha: 0.18),
-                        blurRadius: size * 0.06,
+      child: AnimatedBuilder(
+        animation: _bob,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(
+            0,
+            still ? 0 : -3 * Curves.easeInOut.transform(_bob.value),
+          ),
+          child: child,
+        ),
+        child: SizedBox.square(
+          dimension: size,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              if (!reduceMotion && widget.showShadow)
+                Positioned(
+                  bottom: size * 0.02,
+                  child: Container(
+                    width: size * 0.54,
+                    height: size * 0.1,
+                    decoration: BoxDecoration(
+                      color: GColors.ink.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.all(
+                        Radius.elliptical(size * 0.27, size * 0.05),
                       ),
-                    ],
+                      boxShadow: [
+                        BoxShadow(
+                          color: GColors.ink.withValues(alpha: 0.18),
+                          blurRadius: size * 0.06,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            Sticker(
-              widget.character,
-              size: size,
-              mood: _wobboState(widget.mood),
-              controller: _controller,
-              border: widget.border,
-              borderColor: GColors.white,
-              edge: null,
-              blinks: !still,
-              moves: !still,
-              semanticLabel: widget.semanticLabel,
-            ),
-            if (widget.mood == CharacterMood.thinking)
-              _MoodBadge(
+              Sticker(
+                widget.character,
                 size: size,
-                child: Text(
-                  '…',
-                  style: GText.title.copyWith(height: 0.9, color: GColors.ink),
-                ),
+                mood: _wobboState(widget.mood),
+                controller: _controller,
+                border: widget.border,
+                borderColor: GColors.white,
+                edge: null,
+                blinks: !still,
+                moves: !still,
+                onTap: widget.reactsToTap ? _react : null,
+                semanticLabel: widget.semanticLabel,
               ),
-            if (widget.mood == CharacterMood.ready)
-              _MoodBadge(
-                size: size,
-                child: const Icon(
-                  Icons.check_rounded,
-                  color: GColors.spruce,
-                  size: 18,
+              if (widget.mood == CharacterMood.thinking)
+                _MoodBadge(
+                  size: size,
+                  child: Text(
+                    '…',
+                    style: GText.title.copyWith(
+                      height: 0.9,
+                      color: GColors.ink,
+                    ),
+                  ),
                 ),
-              ),
-          ],
+              if (widget.mood == CharacterMood.ready)
+                _MoodBadge(
+                  size: size,
+                  child: const Icon(
+                    Icons.check_rounded,
+                    color: GColors.spruce,
+                    size: 18,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
