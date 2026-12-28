@@ -5,8 +5,8 @@ import 'package:wobbo/wobbo.dart';
 
 import '../../../core/theme.dart';
 import '../../../ui/banner.dart';
+import '../../../ui/display_field.dart';
 import '../../../ui/g_buttons.dart';
-import '../../../ui/g_text_field.dart';
 import '../../../ui/game_character.dart';
 import '../../../ui/soft_icon_button.dart';
 import '../../lobby/bloc/room_bloc.dart';
@@ -178,11 +178,16 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                     ],
                     Enter(
                       order: 3,
-                      child: GTextField(
+                      child: GDisplayField(
                         label: 'Room code',
                         controller: _codeController,
                         focusNode: _codeFocus,
                         hintText: 'ABCD',
+                        // The code is the whole content of this screen, so it
+                        // is set large, spaced out and centred under the copy.
+                        textAlign: TextAlign.center,
+                        fontSize: 44,
+                        letterSpacing: 6,
                         errorText:
                             _codeError ??
                             (code.isNotEmpty && code.length < 4

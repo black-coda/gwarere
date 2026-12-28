@@ -6,6 +6,7 @@ import '../../../core/entry_intent.dart';
 import '../../../core/player_character.dart';
 import '../../../core/player_name.dart';
 import '../../../core/theme.dart';
+import '../../../ui/display_field.dart';
 import '../../../ui/g_buttons.dart';
 import '../../../ui/g_text_field.dart';
 import '../../../ui/game_character.dart';
@@ -546,7 +547,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             bodyStyle: bodyStyle,
           ),
           const SizedBox(height: GSpace.lg),
-          GTextField(
+          GDisplayField(
             label: 'Your name',
             controller: _nameController,
             focusNode: _nameFocus,
@@ -636,22 +637,45 @@ class _StepWords extends StatelessWidget {
     required this.titleStyle,
     required this.body,
     required this.bodyStyle,
+    this.appTitleStyle,
   });
 
   final String title;
   final TextStyle? titleStyle;
   final String body;
   final TextStyle bodyStyle;
+  final TextStyle? appTitleStyle;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: titleStyle),
-        const SizedBox(height: GSpace.none),
-        Text(body, style: bodyStyle),
+        buildTitle(title),
+        const SizedBox(height: GSpace.sm),
+        Text(body, style: bodyStyle.copyWith(height: 1)),
       ],
+    );
+  }
+
+  Widget buildTitle(String title) {
+    final match = RegExp(r'gwaréré', caseSensitive: false).firstMatch(title);
+
+    if (match == null) {
+      return Text(title, style: titleStyle);
+    }
+
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: title.substring(0, match.start), style: titleStyle),
+          TextSpan(
+            text: title.substring(match.start, match.end),
+            style: titleStyle!.copyWith(fontFamily: GFonts.rogue),
+          ),
+          TextSpan(text: title.substring(match.end), style: titleStyle),
+        ],
+      ),
     );
   }
 }

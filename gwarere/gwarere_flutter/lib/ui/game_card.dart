@@ -52,8 +52,9 @@ class GameCard extends StatelessWidget {
             children: [
               GameCharacter.named(
                 character: character,
-                size: 56,
-                showShadow: false,
+                size: 32,
+                showShadow: true,
+                mood: .wave,
               ),
               const SizedBox(width: GSpace.md),
               Expanded(
@@ -61,7 +62,12 @@ class GameCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(name, style: theme.textTheme.titleMedium),
+                    Text(
+                      name,
+                      style: theme.textTheme.titleMedium!.copyWith(
+                        fontFamily: GFonts.body,
+                      ),
+                    ),
                     const SizedBox(height: GSpace.xs),
                     Text(
                       playersLabel,

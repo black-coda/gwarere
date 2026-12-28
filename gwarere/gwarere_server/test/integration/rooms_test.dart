@@ -293,22 +293,18 @@ void main() {
           expect(room?.version, 2);
         });
 
-        test(
-          'then the next player becomes host when the host leaves',
-          () async {
-            final created = await createRoom();
-            await endpoints.room.joinRoom(guest, created.code, 'Tobi');
+        test('then the host leaving closes the room for everyone', () async {
+          final created = await createRoom();
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi');
 
-            await endpoints.room.leaveRoom(host, created.roomId);
-            final session = sessionBuilder.build();
-            final players = await Player.db.find(session);
-            final room = await Room.db.findById(session, created.roomId);
+          await endpoints.room.leaveRoom(host, created.roomId);
+          final session = sessionBuilder.build();
+          final players = await Player.db.find(session);
+          final room = await Room.db.findById(session, created.roomId);
 
-            expect(players.map((p) => p.userId), ['guest-1']);
-            expect(room?.hostId, 'guest-1');
-            expect(room?.version, 2);
-          },
-        );
+          expect(players, isEmpty);
+          expect(room, isNull);
+        });
 
         test('then the last player leaving deletes the room', () async {
           final created = await createRoom();
@@ -394,7 +390,7 @@ void main() {
           );
         });
 
-        test('then a new host is shown after the host leaves', () async {
+        test('then the watcher is let go when the host leaves', () async {
           final created = await createRoom();
           await endpoints.room.joinRoom(guest, created.code, 'Tobi');
           final guestWatcher = asUser('guest-1');
@@ -407,24 +403,11 @@ void main() {
           await waitUntil(() => updates.isNotEmpty);
 
           await endpoints.room.leaveRoom(host, created.roomId);
-          await waitUntil(() => updates.length >= 2);
+          await done.future.timeout(const Duration(seconds: 5));
           await subscription.cancel();
-          expect(done.isCompleted, isFalse);
 
-          expect(updates, hasLength(2));
-          expect(updates.first.hostId, 'host-1');
-          expect(
-            updates.last.hostId,
-            'guest-1',
-            reason: 'the guest should see that they are the host now',
-          );
-          expect(
-            updates.last.players
-                .singleWhere((p) => p.userId == 'guest-1')
-                .isHost,
-            isTrue,
-          );
-          expect(updates.last.players, hasLength(1));
+          expect(updates, hasLength(1));
+          expect(updates.single.players, hasLength(2));
         });
 
         test('then an outsider cannot watch', () async {

@@ -17,7 +17,9 @@ import 'support/fakes.dart';
 
 Future<void> _settle(
   WidgetTester tester, {
-  Duration total = const Duration(milliseconds: 2500),
+  // Long enough for the splash to play its 3.6 s reveal animation, crossfade
+  // into the app and let the home screen finish its staggered entrance.
+  Duration total = const Duration(milliseconds: 7000),
 }) async {
   const step = Duration(milliseconds: 100);
   var elapsed = Duration.zero;

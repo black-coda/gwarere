@@ -152,7 +152,8 @@ void main() {
         lobbyTourStore: InMemoryLobbyTourStore(),
       ),
     );
-    await settle(tester);
+    // This app keeps motion on, so wait out the splash's reveal animation.
+    await settle(tester, total: const Duration(seconds: 7));
 
     expect(find.byType(LookAtPointer), findsOneWidget);
     expect(find.text('Playing as Ada'), findsOneWidget);
@@ -529,6 +530,9 @@ void main() {
       FakeRoomRepository(),
       reduceMotion: false,
     );
+    // The splash holds the app until its entrance animation has played through.
+    await tester.pump(const Duration(milliseconds: 1500));
+    await settle(tester);
     expect(find.text('Step 1 of 5'), findsOneWidget);
 
     await _tap(tester, find.text("Let's go"));

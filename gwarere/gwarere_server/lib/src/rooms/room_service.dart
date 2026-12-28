@@ -250,7 +250,16 @@ class RoomService {
 
       await Player.db.deleteRow(session, leaver, transaction: transaction);
 
-      if (remaining.isEmpty) {
+      // The host owns the room: when they go, everyone else is let go with
+      // them rather than handed to a player who never asked to run it. The
+      // last member leaving does the same thing.
+      if (room.hostId == userId || remaining.isEmpty) {
+        await Player.db.deleteWhere(
+          session,
+          where: (t) => t.roomId.equals(roomId),
+          transaction: transaction,
+          noReturn: true,
+        );
         await Round.db.deleteWhere(
           session,
           where: (t) => t.roomId.equals(roomId),
@@ -261,12 +270,9 @@ class RoomService {
         return (version: room.version);
       }
 
-      final nextHostId = room.hostId == userId
-          ? remaining.first.userId
-          : room.hostId;
       final updatedRoom = await Room.db.updateRow(
         session,
-        room.copyWith(hostId: nextHostId, version: room.version + 1),
+        room.copyWith(version: room.version + 1),
         transaction: transaction,
       );
       return (version: updatedRoom.version);
