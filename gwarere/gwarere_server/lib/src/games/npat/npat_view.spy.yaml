@@ -1,0 +1,21 @@
+### One player's view of a Name Place Animal Thing round. Other players'
+### answers stay hidden until review.
+class: NpatView
+extends: GameView
+fields:
+  roundNumber: int
+  totalRounds: int
+  ### The letter every answer this round must start with.
+  letter: String
+  phase: NpatPhase
+  ### Every answer on the board in review and results; empty in answering.
+  answers: List<NpatAnswerView>
+  ### Players who finished the current phase: submitted their answers while
+  ### answering, or finished voting while reviewing.
+  donePlayerIds: List<String>
+  ### The reader's submitted answers while answering, if any.
+  ownAnswers: NpatAnswers?
+  ### Points each player earned this round; empty until results.
+  roundPoints: Map<String, int>
+  ### How many votes to remove it takes to reject an answer.
+  votesToReject: int

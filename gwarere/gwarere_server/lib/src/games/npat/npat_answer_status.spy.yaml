@@ -1,0 +1,10 @@
+### Where an answer stands: still open in review, or scored once the round
+### moves to results.
+enum: NpatAnswerStatus
+serialized: byName
+values:
+  - pending
+  - unique
+  - shared
+  - rejected
+  - blank

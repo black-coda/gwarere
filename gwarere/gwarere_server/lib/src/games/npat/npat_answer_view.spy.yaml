@@ -1,0 +1,15 @@
+### One answer on the review or results board, as one player sees it.
+class: NpatAnswerView
+fields:
+  ### User id of the player who wrote it.
+  authorId: String
+  category: NpatCategory
+  ### The cleaned answer as typed; empty when left blank.
+  text: String
+  status: NpatAnswerStatus
+  ### How many other players voted to remove it.
+  rejectVotes: int
+  ### Whether the reader voted to remove it.
+  yourVote: bool
+  ### Points it earned; null until the round is scored.
+  points: int?

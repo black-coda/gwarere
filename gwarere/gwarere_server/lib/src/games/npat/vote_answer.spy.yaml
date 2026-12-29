@@ -1,0 +1,8 @@
+### Vote to remove or keep one answer during review.
+class: VoteAnswer
+extends: PlayerAction
+fields:
+  authorId: String
+  category: NpatCategory
+  ### True to vote the answer out, false to leave it in.
+  reject: bool

@@ -14,6 +14,15 @@ abstract interface class RoomRepository {
   Stream<RoomView> watchRoom(int roomId);
 
   Future<void> leaveRoom(int roomId);
+
+  /// Host starts round one of the room's game.
+  Future<void> startGame(int roomId);
+
+  /// Sends one move in the current round.
+  Future<void> act(int roomId, PlayerAction action);
+
+  /// Host moves from results to the next round.
+  Future<void> nextRound(int roomId);
 }
 
 /// A room call that failed in a way the player should hear about.
@@ -46,6 +55,12 @@ abstract final class RoomMessages {
       'Could not reach the server. Check your connection and try again.';
   static const String leaveFailed =
       'Could not leave the room. Check your connection and try again.';
+  static const String startFailed =
+      'Could not start the game. Check your connection and try again.';
+  static const String actionFailed =
+      'Could not send that move. Check your connection and try again.';
+  static const String nextRoundFailed =
+      'Could not start the next round. Check your connection and try again.';
   static const String unexpected = 'Something went wrong. Try again.';
 }
 
@@ -101,6 +116,39 @@ class ClientRoomRepository implements RoomRepository {
       throw RoomRejected(error.message, code: error.code);
     } catch (_) {
       throw const RoomUnavailable(RoomMessages.leaveFailed);
+    }
+  }
+
+  @override
+  Future<void> startGame(int roomId) async {
+    try {
+      await _client.room.startGame(roomId);
+    } on RoomException catch (error) {
+      throw RoomRejected(error.message, code: error.code);
+    } catch (_) {
+      throw const RoomUnavailable(RoomMessages.startFailed);
+    }
+  }
+
+  @override
+  Future<void> act(int roomId, PlayerAction action) async {
+    try {
+      await _client.room.act(roomId, action);
+    } on RoomException catch (error) {
+      throw RoomRejected(error.message, code: error.code);
+    } catch (_) {
+      throw const RoomUnavailable(RoomMessages.actionFailed);
+    }
+  }
+
+  @override
+  Future<void> nextRound(int roomId) async {
+    try {
+      await _client.room.nextRound(roomId);
+    } on RoomException catch (error) {
+      throw RoomRejected(error.message, code: error.code);
+    } catch (_) {
+      throw const RoomUnavailable(RoomMessages.nextRoundFailed);
     }
   }
 }

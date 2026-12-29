@@ -80,6 +80,16 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await settle(tester);
 }
 
+Future<void> _slide(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  final rect = tester.getRect(finder);
+  await tester.dragFrom(
+    Offset(rect.left + 32, rect.center.dy),
+    Offset(rect.width, 0),
+  );
+  await settle(tester);
+}
+
 /// Taps a wobbo WorkButton and waits only for its 0.35 s wind-up, so the
 /// caller can observe the request while it is in flight.
 Future<void> _tapWork(WidgetTester tester, Finder finder) async {
@@ -152,9 +162,14 @@ void main() {
     expect(_sticker(tester, 'user-1').isHost, isTrue);
     expect(_sticker(tester, 'user-1').isYou, isTrue);
 
-    // Start is not wired until the game screens arrive.
+    // With one player the start slide is disabled.
+    expect(
+      tester.widget<GSlideButton>(find.byType(GSlideButton)).onDone,
+      isNull,
+    );
     await _tap(tester, find.text('Start round'));
-    expect(rooms.createCalls, hasLength(1));
+    expect(rooms.startGameCalls, isEmpty);
+    expect(find.text('Invite at least one friend to start.'), findsOneWidget);
     expect(find.text('Lobby'), findsOneWidget);
   });
 
@@ -184,6 +199,61 @@ void main() {
     expect(rooms.createCalls, hasLength(2));
   });
 
+  testWidgets('host slides Start round and enters the NPAT game', (
+    tester,
+  ) async {
+    final watch = StreamController<RoomView>();
+    final rooms = FakeRoomRepository(watchStreams: [watch.stream]);
+    watch.add(togetherView);
+
+    await _pumpSignedIn(tester, rooms: rooms);
+    await _tap(tester, find.text('Create room'));
+    expect(find.text('Lobby'), findsOneWidget);
+
+    await _slide(tester, find.byKey(const ValueKey('start-round-button')));
+    expect(rooms.startGameCalls, [7]);
+    expect(find.text('Lobby'), findsOneWidget);
+
+    watch.add(
+      npatRoomView(
+        players: [hostPlayer, guestPlayer],
+        view: npatView(letter: 'A'),
+        secondsLeft: 90,
+        version: 2,
+      ),
+    );
+    await settle(tester);
+
+    expect(find.byKey(const ValueKey('letter-tile')), findsOneWidget);
+    expect(find.text('ROOM ABCD'), findsOneWidget);
+    expect(find.text('Lobby'), findsNothing);
+  });
+
+  testWidgets('shows why Start round failed and lets the host try again', (
+    tester,
+  ) async {
+    final watch = StreamController<RoomView>();
+    final rooms = FakeRoomRepository(
+      watchStreams: [watch.stream],
+      startGameError: const RoomRejected('Everyone must be connected.'),
+    );
+    watch.add(togetherView);
+
+    await _pumpSignedIn(tester, rooms: rooms);
+    await _tap(tester, find.text('Create room'));
+    await _slide(tester, find.byKey(const ValueKey('start-round-button')));
+
+    expect(rooms.startGameCalls, [7]);
+    expect(find.text('Everyone must be connected.'), findsOneWidget);
+    expect(find.text('Lobby'), findsOneWidget);
+
+    await _tap(tester, find.byTooltip('Dismiss'));
+    expect(find.text('Everyone must be connected.'), findsNothing);
+    rooms.startGameError = null;
+    await _slide(tester, find.byKey(const ValueKey('start-round-button')));
+    expect(rooms.startGameCalls, [7, 7]);
+  });
+
   testWidgets('shows the one-player hint until a second player joins', (
     tester,
   ) async {
@@ -202,7 +272,7 @@ void main() {
     // The room header and the liquid banner both say two players are in.
     expect(find.text('2 players are in'), findsNWidgets(2));
     expect(_sticker(tester, 'guest-1').name, 'Tobi');
-    expect(find.text('The game is not ready yet.'), findsOneWidget);
+    expect(find.text('Slide to start when everyone is ready.'), findsOneWidget);
     // A liquid banner announces the player who just walked in, then leaves.
     expect(find.text('Tobi is in'), findsOneWidget);
     await settle(tester, total: const Duration(seconds: 5));
@@ -612,7 +682,7 @@ void main() {
 
     watch.add(togetherView);
     await settle(tester);
-    expect(find.text('The game is not ready yet.'), findsOneWidget);
+    expect(find.text('Slide to start when everyone is ready.'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await settle(tester, total: const Duration(seconds: 5));
   });

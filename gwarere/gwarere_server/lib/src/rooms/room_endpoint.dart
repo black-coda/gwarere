@@ -53,5 +53,30 @@ class RoomEndpoint extends Endpoint {
     );
   }
 
+  Future<void> startGame(Session session, int roomId) {
+    return _rooms.startGame(
+      session,
+      userId: _userId(session),
+      roomId: roomId,
+    );
+  }
+
+  Future<void> act(Session session, int roomId, PlayerAction action) {
+    return _rooms.act(
+      session,
+      userId: _userId(session),
+      roomId: roomId,
+      action: action,
+    );
+  }
+
+  Future<void> nextRound(Session session, int roomId) {
+    return _rooms.nextRound(
+      session,
+      userId: _userId(session),
+      roomId: roomId,
+    );
+  }
+
   String _userId(Session session) => session.authenticated!.userIdentifier;
 }

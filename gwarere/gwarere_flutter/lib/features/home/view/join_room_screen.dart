@@ -5,7 +5,7 @@ import 'package:wobbo/wobbo.dart';
 
 import '../../../core/theme.dart';
 import '../../../ui/banner.dart';
-import '../../../ui/display_field.dart';
+import '../../../ui/g_text_field.dart';
 import '../../../ui/g_buttons.dart';
 import '../../../ui/game_character.dart';
 import '../../../ui/soft_icon_button.dart';
@@ -178,7 +178,7 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
                     ],
                     Enter(
                       order: 3,
-                      child: GDisplayField(
+                      child: GTextField(
                         label: 'Room code',
                         controller: _codeController,
                         focusNode: _codeFocus,

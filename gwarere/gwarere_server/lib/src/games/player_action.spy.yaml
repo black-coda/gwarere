@@ -1,0 +1,4 @@
+### Base type for one move a player can make in a round. Each game defines
+### its own concrete subclasses.
+class: PlayerAction
+sealed: true

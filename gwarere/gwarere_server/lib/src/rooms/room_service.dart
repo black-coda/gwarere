@@ -1,7 +1,11 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:serverpod/serverpod.dart';
 
+import '../games/game_engine.dart';
+import '../games/game_registry.dart';
+import '../generated/future_calls.dart' show ServerpodFutureCallsGetter;
 import '../generated/protocol.dart';
 import 'join_attempt_limiter.dart';
 import 'room_rules.dart';
@@ -19,13 +23,16 @@ class RoomService {
     Random? random,
     DateTime Function()? clock,
     JoinAttemptLimiter? joinLimiter,
+    GameRegistry? games,
   }) : _random = random ?? Random.secure(),
        _clock = clock ?? DateTime.now,
-       _joinLimiter = joinLimiter ?? JoinAttemptLimiter();
+       _joinLimiter = joinLimiter ?? JoinAttemptLimiter(),
+       _games = games ?? GameRegistry.defaults();
 
   final Random _random;
   final DateTime Function() _clock;
   final JoinAttemptLimiter _joinLimiter;
+  final GameRegistry _games;
 
   Future<CreatedRoom> createRoom(
     Session session, {
@@ -37,6 +44,12 @@ class RoomService {
     final cleanName = RoomRules.validateName(name);
     final cleanGameId = RoomRules.validateGameId(gameId);
     RoomRules.validateDuplicatePoints(duplicatePoints);
+    if (_games.byId(cleanGameId) == null) {
+      throw RoomException(
+        code: RoomErrorCode.invalidInput,
+        message: RoomRules.gameUnavailableMessage,
+      );
+    }
 
     Object? lastError;
     StackTrace? lastStack;
@@ -267,7 +280,7 @@ class RoomService {
           noReturn: true,
         );
         await Room.db.deleteRow(session, room, transaction: transaction);
-        return (version: room.version);
+        return (version: room.version, deleted: true);
       }
 
       final updatedRoom = await Room.db.updateRow(
@@ -275,10 +288,374 @@ class RoomService {
         room.copyWith(version: room.version + 1),
         transaction: transaction,
       );
-      return (version: updatedRoom.version);
+      return (version: updatedRoom.version, deleted: false);
     });
 
     await _announce(session, roomId, outcome.version);
+    if (outcome.deleted) {
+      await _cancelDeadline(session, roomId);
+    }
+  }
+
+  /// Host starts round 1 of the room's game.
+  Future<void> startGame(
+    Session session, {
+    required String userId,
+    required int roomId,
+  }) async {
+    final now = _clock();
+    final outcome = await session.db.transaction((transaction) async {
+      final room = await _lockedRoom(session, roomId, transaction);
+      await _memberIn(session, roomId, userId, transaction);
+      if (room.hostId != userId) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'Only the host can start the game.',
+        );
+      }
+      if (room.status == RoomStatus.playing) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'The game has already started.',
+        );
+      }
+      if (room.status == RoomStatus.finished) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'The game is over.',
+        );
+      }
+
+      final engine = _engineFor(room.gameId);
+      final players = await _playersIn(session, roomId, transaction);
+      final Object state;
+      try {
+        state = engine.start(
+          GameContext(
+            playerIds: [for (final player in players) player.userId],
+            duplicatePoints: room.duplicatePoints,
+            random: _random,
+          ),
+        );
+      } on GameRuleException catch (error) {
+        throw RoomException(
+          code: RoomErrorCode.invalidInput,
+          message: error.message,
+        );
+      }
+
+      final roundNumber = engine.roundNumberOf(state);
+      final phase = engine.phaseOf(state);
+      final deadline = _deadlineFor(engine, state, now);
+      await Round.db.insertRow(
+        session,
+        Round(
+          roomId: roomId,
+          number: roundNumber,
+          stateJson: _encode(engine, state),
+          deadline: deadline,
+        ),
+        transaction: transaction,
+      );
+      final updatedRoom = await Room.db.updateRow(
+        session,
+        room.copyWith(status: RoomStatus.playing, version: room.version + 1),
+        transaction: transaction,
+      );
+      return (
+        version: updatedRoom.version,
+        roundNumber: roundNumber,
+        phase: phase,
+        deadline: deadline,
+      );
+    });
+
+    await _announce(session, roomId, outcome.version);
+    await _scheduleDeadline(
+      session,
+      roomId,
+      outcome.roundNumber,
+      outcome.phase,
+      outcome.deadline,
+    );
+  }
+
+  /// Applies one player's move in the room's running game.
+  Future<void> act(
+    Session session, {
+    required String userId,
+    required int roomId,
+    required PlayerAction action,
+  }) async {
+    final now = _clock();
+    final outcome = await session.db.transaction((transaction) async {
+      final room = await _lockedRoom(session, roomId, transaction);
+      await _memberIn(session, roomId, userId, transaction);
+      if (room.status == RoomStatus.lobby) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'The game has not started yet.',
+        );
+      }
+      if (room.status == RoomStatus.finished) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'The game is over.',
+        );
+      }
+
+      final engine = _engineFor(room.gameId);
+      final round = await _latestRound(
+        session,
+        roomId,
+        transaction: transaction,
+      );
+      if (round == null) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'The game has not started yet.',
+        );
+      }
+
+      final state = _decode(engine, round);
+      final oldPhase = engine.phaseOf(state);
+      final Object newState;
+      try {
+        newState = engine.apply(state, userId, action);
+      } on GameRuleException catch (error) {
+        throw RoomException(
+          code: RoomErrorCode.invalidInput,
+          message: error.message,
+        );
+      }
+
+      final newStateJson = _encode(engine, newState);
+      if (newStateJson == round.stateJson) return null;
+
+      final newPhase = engine.phaseOf(newState);
+      final phaseChanged = newPhase != oldPhase;
+      final newDeadline = phaseChanged
+          ? _deadlineFor(engine, newState, now)
+          : round.deadline;
+      await Round.db.updateRow(
+        session,
+        round.copyWith(stateJson: newStateJson, deadline: newDeadline),
+        transaction: transaction,
+      );
+      if (newPhase != oldPhase) {
+        await _awardRoundPoints(
+          session,
+          roomId,
+          engine,
+          newState,
+          transaction,
+        );
+      }
+
+      final updatedRoom = await Room.db.updateRow(
+        session,
+        room.copyWith(
+          status: engine.isGameOver(newState)
+              ? RoomStatus.finished
+              : room.status,
+          version: room.version + 1,
+        ),
+        transaction: transaction,
+      );
+      return (
+        version: updatedRoom.version,
+        roundNumber: engine.roundNumberOf(newState),
+        phase: newPhase,
+        deadline: newDeadline,
+        phaseChanged: phaseChanged,
+      );
+    });
+
+    if (outcome == null) return;
+    await _announce(session, roomId, outcome.version);
+    if (outcome.phaseChanged) {
+      await _scheduleDeadline(
+        session,
+        roomId,
+        outcome.roundNumber,
+        outcome.phase,
+        outcome.deadline,
+      );
+    }
+  }
+
+  /// Host moves from the results screen to the next round.
+  Future<void> nextRound(
+    Session session, {
+    required String userId,
+    required int roomId,
+  }) async {
+    final now = _clock();
+    final outcome = await session.db.transaction((transaction) async {
+      final room = await _lockedRoom(session, roomId, transaction);
+      await _memberIn(session, roomId, userId, transaction);
+      if (room.hostId != userId) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'Only the host can start the next round.',
+        );
+      }
+      if (room.status == RoomStatus.lobby) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'The game has not started yet.',
+        );
+      }
+      if (room.status == RoomStatus.finished) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'The game is over.',
+        );
+      }
+
+      final engine = _engineFor(room.gameId);
+      final round = await _latestRound(
+        session,
+        roomId,
+        transaction: transaction,
+      );
+      if (round == null) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'The game has not started yet.',
+        );
+      }
+
+      final state = _decode(engine, round);
+      final players = await _playersIn(session, roomId, transaction);
+      final Object nextState;
+      try {
+        nextState = engine.nextRound(
+          state,
+          GameContext(
+            playerIds: [for (final player in players) player.userId],
+            duplicatePoints: room.duplicatePoints,
+            random: _random,
+          ),
+        );
+      } on GameRuleException catch (error) {
+        throw RoomException(
+          code: RoomErrorCode.invalidInput,
+          message: error.message,
+        );
+      }
+
+      final roundNumber = engine.roundNumberOf(nextState);
+      final phase = engine.phaseOf(nextState);
+      final deadline = _deadlineFor(engine, nextState, now);
+      await Round.db.insertRow(
+        session,
+        Round(
+          roomId: roomId,
+          number: roundNumber,
+          stateJson: _encode(engine, nextState),
+          deadline: deadline,
+        ),
+        transaction: transaction,
+      );
+      final updatedRoom = await Room.db.updateRow(
+        session,
+        room.copyWith(version: room.version + 1),
+        transaction: transaction,
+      );
+      return (
+        version: updatedRoom.version,
+        roundNumber: roundNumber,
+        phase: phase,
+        deadline: deadline,
+      );
+    });
+
+    await _announce(session, roomId, outcome.version);
+    await _scheduleDeadline(
+      session,
+      roomId,
+      outcome.roundNumber,
+      outcome.phase,
+      outcome.deadline,
+    );
+  }
+
+  /// Closes the phase a timer was set for, if the round is still in it.
+  ///
+  /// The round number and phase guard make an old or repeated deadline a
+  /// no-op, so a late call can never skip a phase.
+  Future<void> handleDeadline(Session session, RoundDeadline deadline) async {
+    final now = _clock();
+    final outcome = await session.db.transaction((transaction) async {
+      final room = await Room.db.findById(
+        session,
+        deadline.roomId,
+        transaction: transaction,
+        lockMode: LockMode.forUpdate,
+      );
+      if (room == null || room.status != RoomStatus.playing) return null;
+
+      final engine = _games.byId(room.gameId);
+      if (engine == null) return null;
+      final round = await _latestRound(
+        session,
+        deadline.roomId,
+        transaction: transaction,
+      );
+      if (round == null || round.number != deadline.roundNumber) return null;
+
+      final state = _decode(engine, round);
+      final oldPhase = engine.phaseOf(state);
+      if (oldPhase != deadline.phase) return null;
+
+      final newState = engine.onTimeout(state);
+      final newStateJson = _encode(engine, newState);
+      if (newStateJson == round.stateJson) return null;
+
+      final newPhase = engine.phaseOf(newState);
+      final newDeadline = _deadlineFor(engine, newState, now);
+      await Round.db.updateRow(
+        session,
+        round.copyWith(stateJson: newStateJson, deadline: newDeadline),
+        transaction: transaction,
+      );
+      if (newPhase != oldPhase) {
+        await _awardRoundPoints(
+          session,
+          deadline.roomId,
+          engine,
+          newState,
+          transaction,
+        );
+      }
+      final updatedRoom = await Room.db.updateRow(
+        session,
+        room.copyWith(
+          status: engine.isGameOver(newState)
+              ? RoomStatus.finished
+              : room.status,
+          version: room.version + 1,
+        ),
+        transaction: transaction,
+      );
+      return (
+        version: updatedRoom.version,
+        roundNumber: engine.roundNumberOf(newState),
+        phase: newPhase,
+        deadline: newDeadline,
+      );
+    });
+
+    if (outcome == null) return;
+    await _announce(session, deadline.roomId, outcome.version);
+    await _scheduleDeadline(
+      session,
+      deadline.roomId,
+      outcome.roundNumber,
+      outcome.phase,
+      outcome.deadline,
+    );
   }
 
   /// Throws a [RoomException] unless [roomId] exists and [userId] is in it.
@@ -300,18 +677,7 @@ class RoomService {
       );
     }
 
-    final player = await Player.db.findFirstRow(
-      session,
-      where: (t) => t.roomId.equals(roomId) & t.userId.equals(userId),
-      transaction: transaction,
-    );
-    if (player == null) {
-      throw RoomException(
-        code: RoomErrorCode.notMember,
-        message: RoomRules.notMemberMessage,
-      );
-    }
-    return player;
+    return _memberIn(session, roomId, userId, transaction);
   }
 
   /// Builds one player's view of the room. Returns null when the room is gone
@@ -341,6 +707,26 @@ class RoomService {
     }
     if (!isMember) return null;
 
+    final round = await _latestRound(session, roomId);
+    String? phase;
+    int? roundNumber;
+    int? secondsLeft;
+    GameView? gameView;
+    if (round != null) {
+      final engine = _games.byId(room.gameId);
+      if (engine != null) {
+        final state = _decode(engine, round);
+        phase = engine.phaseOf(state);
+        roundNumber = engine.roundNumberOf(state);
+        final deadline = round.deadline;
+        if (deadline != null) {
+          final millis = deadline.difference(_clock()).inMilliseconds;
+          secondsLeft = millis <= 0 ? 0 : (millis / 1000).ceil();
+        }
+        gameView = engine.viewFor(state, userId);
+      }
+    }
+
     return RoomView(
       roomId: roomId,
       code: room.code,
@@ -349,9 +735,158 @@ class RoomService {
       gameId: room.gameId,
       duplicatePoints: room.duplicatePoints,
       players: playerViews,
+      phase: phase,
+      roundNumber: roundNumber,
+      secondsLeft: secondsLeft,
+      gameView: gameView,
       version: room.version,
     );
   }
+
+  Future<Room> _lockedRoom(
+    Session session,
+    int roomId,
+    Transaction transaction,
+  ) async {
+    final room = await Room.db.findById(
+      session,
+      roomId,
+      transaction: transaction,
+      lockMode: LockMode.forUpdate,
+    );
+    if (room == null) {
+      throw RoomException(
+        code: RoomErrorCode.roomNotFound,
+        message: RoomRules.roomGoneMessage,
+      );
+    }
+    return room;
+  }
+
+  Future<Player> _memberIn(
+    Session session,
+    int roomId,
+    String userId,
+    Transaction? transaction,
+  ) async {
+    final player = await Player.db.findFirstRow(
+      session,
+      where: (t) => t.roomId.equals(roomId) & t.userId.equals(userId),
+      transaction: transaction,
+    );
+    if (player == null) {
+      throw RoomException(
+        code: RoomErrorCode.notMember,
+        message: RoomRules.notMemberMessage,
+      );
+    }
+    return player;
+  }
+
+  Future<List<Player>> _playersIn(
+    Session session,
+    int roomId,
+    Transaction? transaction,
+  ) {
+    return Player.db.find(
+      session,
+      where: (t) => t.roomId.equals(roomId),
+      orderBy: (t) => t.id,
+      transaction: transaction,
+    );
+  }
+
+  Future<Round?> _latestRound(
+    Session session,
+    int roomId, {
+    Transaction? transaction,
+  }) async {
+    final rounds = await Round.db.find(
+      session,
+      where: (t) => t.roomId.equals(roomId),
+      orderBy: (t) => t.number,
+      transaction: transaction,
+    );
+    return rounds.isEmpty ? null : rounds.last;
+  }
+
+  GameEngine<Object> _engineFor(String gameId) {
+    final engine = _games.byId(gameId);
+    if (engine == null) {
+      throw RoomException(
+        code: RoomErrorCode.invalidInput,
+        message: RoomRules.gameUnavailableMessage,
+      );
+    }
+    return engine;
+  }
+
+  Object _decode(GameEngine<Object> engine, Round round) {
+    final json = jsonDecode(round.stateJson) as Map<String, dynamic>;
+    return engine.decode(json);
+  }
+
+  String _encode(GameEngine<Object> engine, Object state) {
+    return jsonEncode(engine.encode(state));
+  }
+
+  DateTime? _deadlineFor(
+    GameEngine<Object> engine,
+    Object state,
+    DateTime now,
+  ) {
+    final duration = engine.phaseDuration(state);
+    return duration == null ? null : now.add(duration);
+  }
+
+  Future<void> _awardRoundPoints(
+    Session session,
+    int roomId,
+    GameEngine<Object> engine,
+    Object state,
+    Transaction transaction,
+  ) async {
+    final points = engine.roundPoints(state);
+    if (points.isEmpty) return;
+    final players = await _playersIn(session, roomId, transaction);
+    for (final player in players) {
+      final earned = points[player.userId] ?? 0;
+      if (earned == 0) continue;
+      await Player.db.updateRow(
+        session,
+        player.copyWith(score: player.score + earned),
+        transaction: transaction,
+      );
+    }
+  }
+
+  Future<void> _scheduleDeadline(
+    Session session,
+    int roomId,
+    int roundNumber,
+    String phase,
+    DateTime? deadline,
+  ) async {
+    final futures = session.serverpod.futureCalls;
+    await futures.cancel(_timerId(roomId));
+    if (deadline == null) return;
+    await futures
+        .callAtTime(deadline, identifier: _timerId(roomId))
+        .roundDeadline
+        .handle(
+          RoundDeadline(
+            roomId: roomId,
+            roundNumber: roundNumber,
+            phase: phase,
+          ),
+        );
+  }
+
+  Future<void> _cancelDeadline(Session session, int roomId) {
+    return session.serverpod.futureCalls.cancel(_timerId(roomId));
+  }
+
+  String _timerId(int roomId) => 'room_timer_$roomId';
 
   String _generateCode() {
     final buffer = StringBuffer();

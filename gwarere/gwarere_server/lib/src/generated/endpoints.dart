@@ -10,6 +10,9 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:gwarere_server/src/generated/future_calls.dart' as _igc540c7;
+import 'package:gwarere_server/src/generated/games/player_action.dart'
+    as _iarn7amv;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -18,6 +21,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
 import '../auth/anonymous_idp_endpoint.dart' as _in0zita6;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../rooms/room_endpoint.dart' as _idkvzxf4;
+export 'future_calls.dart' show ServerpodFutureCallsGetter;
 
 class Endpoints extends _is.EndpointDispatch {
   @override
@@ -181,6 +185,68 @@ class Endpoints extends _is.EndpointDispatch {
                     params['roomId'],
                   ),
         ),
+        'startGame': _is.MethodConnector(
+          name: 'startGame',
+          params: {
+            'roomId': _is.ParameterDescription(
+              name: 'roomId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _idkvzxf4.RoomEndpoint).startGame(
+                    session,
+                    params['roomId'],
+                  ),
+        ),
+        'act': _is.MethodConnector(
+          name: 'act',
+          params: {
+            'roomId': _is.ParameterDescription(
+              name: 'roomId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'action': _is.ParameterDescription(
+              name: 'action',
+              type: _is.getType<_iarn7amv.PlayerAction>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint).act(
+                session,
+                params['roomId'],
+                params['action'],
+              ),
+        ),
+        'nextRound': _is.MethodConnector(
+          name: 'nextRound',
+          params: {
+            'roomId': _is.ParameterDescription(
+              name: 'roomId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['room'] as _idkvzxf4.RoomEndpoint).nextRound(
+                    session,
+                    params['roomId'],
+                  ),
+        ),
         'watchRoom': _is.MethodStreamConnector(
           name: 'watchRoom',
           params: {
@@ -204,5 +270,10 @@ class Endpoints extends _is.EndpointDispatch {
         ),
       },
     );
+  }
+
+  @override
+  _is.FutureCallDispatch? get futureCalls {
+    return _igc540c7.FutureCalls();
   }
 }

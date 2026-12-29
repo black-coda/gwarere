@@ -149,6 +149,11 @@ final class RoomLeftRequested extends RoomEvent {
   const RoomLeftRequested();
 }
 
+/// Host asks the server to start round one of the room's game.
+final class RoomGameStartRequested extends RoomEvent {
+  const RoomGameStartRequested();
+}
+
 final class RoomFailureDismissed extends RoomEvent {
   const RoomFailureDismissed();
 }
@@ -184,6 +189,7 @@ class RoomBloc extends Bloc<RoomEvent, RoomState> {
     on<RoomCreateRequested>(_onCreate, transformer: sequential());
     on<RoomJoinRequested>(_onJoin, transformer: sequential());
     on<RoomLeftRequested>(_onLeave, transformer: sequential());
+    on<RoomGameStartRequested>(_onGameStart, transformer: sequential());
     on<RoomFailureDismissed>(_onFailureDismissed);
     on<RoomNoticeDismissed>(_onNoticeDismissed);
     on<RoomClosedDismissed>(_onClosedDismissed);
@@ -197,8 +203,13 @@ class RoomBloc extends Bloc<RoomEvent, RoomState> {
   /// Bumped by [_stopWatch] so a running watch loop knows to exit.
   int _watchToken = 0;
   StreamSubscription<RoomView>? _watchSubscription;
+  Completer<void>? _watchWait;
   Timer? _retryTimer;
   Completer<void>? _retryWait;
+
+  /// The room whose start request is in flight. Cleared by the first view
+  /// that shows the game running, or by a failed request.
+  int? _startingRoomId;
 
   @override
   Future<void> close() {
@@ -253,11 +264,49 @@ class RoomBloc extends Bloc<RoomEvent, RoomState> {
     }
   }
 
+  Future<void> _onGameStart(
+    RoomGameStartRequested event,
+    Emitter<RoomState> emit,
+  ) async {
+    final current = state;
+    if (current is! RoomLive || current.view.status != RoomStatus.lobby) {
+      return;
+    }
+    final roomId = current.view.roomId;
+    if (_startingRoomId == roomId) return;
+    _startingRoomId = roomId;
+    try {
+      await repository.startGame(roomId);
+    } on RoomFailure catch (failure) {
+      _startingRoomId = null;
+      if (emit.isDone) return;
+      _showNotice(roomId, failure.message, emit);
+    } catch (_) {
+      _startingRoomId = null;
+      if (emit.isDone) return;
+      _showNotice(roomId, RoomMessages.startFailed, emit);
+    }
+  }
+
+  /// Puts [message] on the room state currently showing so the player sees
+  /// why a host action did not happen, without replacing a newer room view.
+  void _showNotice(int roomId, String message, Emitter<RoomState> emit) {
+    switch (state) {
+      case RoomLive(:final view) when view.roomId == roomId:
+        emit(RoomLive(view, notice: message));
+      case RoomReconnecting(roomId: final id, :final last) when id == roomId:
+        emit(RoomReconnecting(id, last: last, notice: message));
+      default:
+        return;
+    }
+  }
+
   Future<void> _onLeave(
     RoomLeftRequested event,
     Emitter<RoomState> emit,
   ) async {
     if (state is RoomLeaving) return;
+    _startingRoomId = null;
     final roomId = _roomIdIn(state);
     if (roomId == null) return;
     final last = _lastViewIn(state);
@@ -314,6 +363,9 @@ class RoomBloc extends Bloc<RoomEvent, RoomState> {
   /// anything the old stream still delivers is ignored.
   void _stopWatch() {
     _watchToken++;
+    final watchWait = _watchWait;
+    _watchWait = null;
+    if (watchWait != null && !watchWait.isCompleted) watchWait.complete();
     _retryTimer?.cancel();
     _retryTimer = null;
     final wait = _retryWait;
@@ -336,6 +388,7 @@ class RoomBloc extends Bloc<RoomEvent, RoomState> {
       var rejected = false;
       String? rejectedMessage;
       final closed = Completer<void>();
+      _watchWait = closed;
 
       void finish() {
         if (!closed.isCompleted) closed.complete();
@@ -348,6 +401,9 @@ class RoomBloc extends Bloc<RoomEvent, RoomState> {
             if (!isCurrent()) return;
             last = view;
             delay = initialReconnectDelay;
+            if (_startingRoomId == roomId && view.status != RoomStatus.lobby) {
+              _startingRoomId = null;
+            }
             emit(RoomLive(view, notice: notice));
             notice = null;
           },
@@ -372,6 +428,7 @@ class RoomBloc extends Bloc<RoomEvent, RoomState> {
       }
 
       await closed.future;
+      if (identical(_watchWait, closed)) _watchWait = null;
       _watchSubscription = null;
       if (!isCurrent()) return;
 

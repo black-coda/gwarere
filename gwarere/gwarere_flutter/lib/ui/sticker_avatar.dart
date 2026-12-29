@@ -20,6 +20,7 @@ class StickerAvatar extends StatefulWidget {
     this.mood = CharacterMood.idle,
     this.isYou = false,
     this.isHost = false,
+    this.statusLabel,
   });
 
   final String userId;
@@ -34,6 +35,10 @@ class StickerAvatar extends StatefulWidget {
   final CharacterMood mood;
   final bool isYou;
   final bool isHost;
+
+  /// What this player is doing right now, such as "finished" or "still
+  /// writing", read by screen readers after the name.
+  final String? statusLabel;
 
   @override
   State<StickerAvatar> createState() => _StickerAvatarState();
@@ -77,6 +82,7 @@ class _StickerAvatarState extends State<StickerAvatar> {
     widget.name,
     if (widget.isYou) 'you',
     if (widget.isHost) 'host',
+    if (widget.statusLabel != null) widget.statusLabel!,
     if (widget.mood == CharacterMood.asleep) 'offline',
     if (_reaction != null) 'reacted ${_reaction!}',
   ].join(', ');

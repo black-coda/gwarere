@@ -1,0 +1,8 @@
+### Lock in (or replace) your four answers while the round is open.
+class: SubmitAnswers
+extends: PlayerAction
+fields:
+  name: String
+  place: String
+  animal: String
+  thing: String

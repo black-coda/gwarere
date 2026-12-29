@@ -11,6 +11,8 @@
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
+import 'package:gwarere_client/src/protocol/games/player_action.dart'
+    as _irnulzje;
 import 'package:gwarere_client/src/protocol/rooms/created_room.dart'
     as _iojmxe27;
 import 'package:gwarere_client/src/protocol/rooms/room_view.dart' as _il9owkrs;
@@ -135,6 +137,30 @@ class EndpointRoom extends _isc.EndpointRef {
   _ida.Future<void> leaveRoom(int roomId) => caller.callServerEndpoint<void>(
     'room',
     'leaveRoom',
+    {'roomId': roomId},
+  );
+
+  _ida.Future<void> startGame(int roomId) => caller.callServerEndpoint<void>(
+    'room',
+    'startGame',
+    {'roomId': roomId},
+  );
+
+  _ida.Future<void> act(
+    int roomId,
+    _irnulzje.PlayerAction action,
+  ) => caller.callServerEndpoint<void>(
+    'room',
+    'act',
+    {
+      'roomId': roomId,
+      'action': action,
+    },
+  );
+
+  _ida.Future<void> nextRound(int roomId) => caller.callServerEndpoint<void>(
+    'room',
+    'nextRound',
     {'roomId': roomId},
   );
 }

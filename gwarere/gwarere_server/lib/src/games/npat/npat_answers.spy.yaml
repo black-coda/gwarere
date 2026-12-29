@@ -1,0 +1,7 @@
+### One player's four answers in a round.
+class: NpatAnswers
+fields:
+  name: String
+  place: String
+  animal: String
+  thing: String

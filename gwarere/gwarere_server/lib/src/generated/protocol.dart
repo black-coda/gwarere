@@ -17,6 +17,13 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
+import 'games/game_view.dart' as _ia5qc9mn;
+import 'games/npat/npat_answer_status.dart' as _in8jhgnd;
+import 'games/npat/npat_answer_view.dart' as _ilkwrw46;
+import 'games/npat/npat_answers.dart' as _iletvvfl;
+import 'games/npat/npat_category.dart' as _iz6qot24;
+import 'games/npat/npat_phase.dart' as _it2m4pyw;
+import 'games/player_action.dart' as _iicowcpr;
 import 'rooms/created_room.dart' as _ivv9pe6y;
 import 'rooms/player.dart' as _i3og85at;
 import 'rooms/player_view.dart' as _itcqqvrb;
@@ -27,7 +34,14 @@ import 'rooms/room_exception.dart' as _ivgvjqjf;
 import 'rooms/room_status.dart' as _iq9fqyv5;
 import 'rooms/room_view.dart' as _i46apeqh;
 import 'rooms/round.dart' as _ikl14k3h;
+import 'rooms/round_deadline.dart' as _ifxke7un;
 export 'games/game_view.dart';
+export 'games/npat/npat_answer_status.dart';
+export 'games/npat/npat_answer_view.dart';
+export 'games/npat/npat_answers.dart';
+export 'games/npat/npat_category.dart';
+export 'games/npat/npat_phase.dart';
+export 'games/player_action.dart';
 export 'rooms/created_room.dart';
 export 'rooms/player.dart';
 export 'rooms/player_view.dart';
@@ -38,6 +52,7 @@ export 'rooms/room_exception.dart';
 export 'rooms/room_status.dart';
 export 'rooms/room_view.dart';
 export 'rooms/round.dart';
+export 'rooms/round_deadline.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
     implements _is.DatabaseProtocolDeserializationProvider {
@@ -52,6 +67,15 @@ class Protocol extends _is.DatabaseSerializationManager
       _is.ProtocolDeserialization.cached(
         this,
         types: const [
+          _is.getType<_ia5qc9mn.NpatView>,
+          _is.getType<_iicowcpr.FinishReview>,
+          _is.getType<_in8jhgnd.NpatAnswerStatus>,
+          _is.getType<_ilkwrw46.NpatAnswerView>,
+          _is.getType<_iletvvfl.NpatAnswers>,
+          _is.getType<_iz6qot24.NpatCategory>,
+          _is.getType<_it2m4pyw.NpatPhase>,
+          _is.getType<_iicowcpr.SubmitAnswers>,
+          _is.getType<_iicowcpr.VoteAnswer>,
           _is.getType<_ivv9pe6y.CreatedRoom>,
           _is.getType<_i3og85at.Player>,
           _is.getType<_itcqqvrb.PlayerView>,
@@ -62,6 +86,16 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iq9fqyv5.RoomStatus>,
           _is.getType<_i46apeqh.RoomView>,
           _is.getType<_ikl14k3h.Round>,
+          _is.getType<_ifxke7un.RoundDeadline>,
+          _is.getType<_ia5qc9mn.NpatView?>,
+          _is.getType<_iicowcpr.FinishReview?>,
+          _is.getType<_in8jhgnd.NpatAnswerStatus?>,
+          _is.getType<_ilkwrw46.NpatAnswerView?>,
+          _is.getType<_iletvvfl.NpatAnswers?>,
+          _is.getType<_iz6qot24.NpatCategory?>,
+          _is.getType<_it2m4pyw.NpatPhase?>,
+          _is.getType<_iicowcpr.SubmitAnswers?>,
+          _is.getType<_iicowcpr.VoteAnswer?>,
           _is.getType<_ivv9pe6y.CreatedRoom?>,
           _is.getType<_i3og85at.Player?>,
           _is.getType<_itcqqvrb.PlayerView?>,
@@ -72,6 +106,10 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iq9fqyv5.RoomStatus?>,
           _is.getType<_i46apeqh.RoomView?>,
           _is.getType<_ikl14k3h.Round?>,
+          _is.getType<_ifxke7un.RoundDeadline?>,
+          _is.getType<List<_ilkwrw46.NpatAnswerView>>,
+          _is.getType<List<String>>,
+          _is.getType<Map<String, int>>,
           _is.getType<List<_itcqqvrb.PlayerView>>,
         ],
         modules: const [
@@ -80,6 +118,15 @@ class Protocol extends _is.DatabaseSerializationManager
           _isp.Protocol.new,
         ],
         classNames: const [
+          'NpatView',
+          'FinishReview',
+          'NpatAnswerStatus',
+          'NpatAnswerView',
+          'NpatAnswers',
+          'NpatCategory',
+          'NpatPhase',
+          'SubmitAnswers',
+          'VoteAnswer',
           'CreatedRoom',
           'Player',
           'PlayerView',
@@ -90,6 +137,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'RoomStatus',
           'RoomView',
           'Round',
+          'RoundDeadline',
         ],
       );
 
@@ -319,6 +367,33 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
 
+    if (t == _ia5qc9mn.NpatView) {
+      return _ia5qc9mn.NpatView.fromJson(data) as T;
+    }
+    if (t == _iicowcpr.FinishReview) {
+      return _iicowcpr.FinishReview.fromJson(data) as T;
+    }
+    if (t == _in8jhgnd.NpatAnswerStatus) {
+      return _in8jhgnd.NpatAnswerStatus.fromJson(data) as T;
+    }
+    if (t == _ilkwrw46.NpatAnswerView) {
+      return _ilkwrw46.NpatAnswerView.fromJson(data) as T;
+    }
+    if (t == _iletvvfl.NpatAnswers) {
+      return _iletvvfl.NpatAnswers.fromJson(data) as T;
+    }
+    if (t == _iz6qot24.NpatCategory) {
+      return _iz6qot24.NpatCategory.fromJson(data) as T;
+    }
+    if (t == _it2m4pyw.NpatPhase) {
+      return _it2m4pyw.NpatPhase.fromJson(data) as T;
+    }
+    if (t == _iicowcpr.SubmitAnswers) {
+      return _iicowcpr.SubmitAnswers.fromJson(data) as T;
+    }
+    if (t == _iicowcpr.VoteAnswer) {
+      return _iicowcpr.VoteAnswer.fromJson(data) as T;
+    }
     if (t == _ivv9pe6y.CreatedRoom) {
       return _ivv9pe6y.CreatedRoom.fromJson(data) as T;
     }
@@ -348,6 +423,39 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _ikl14k3h.Round) {
       return _ikl14k3h.Round.fromJson(data) as T;
+    }
+    if (t == _ifxke7un.RoundDeadline) {
+      return _ifxke7un.RoundDeadline.fromJson(data) as T;
+    }
+    if (t == _is.getType<_ia5qc9mn.NpatView?>()) {
+      return (data != null ? _ia5qc9mn.NpatView.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_iicowcpr.FinishReview?>()) {
+      return (data != null ? _iicowcpr.FinishReview.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_in8jhgnd.NpatAnswerStatus?>()) {
+      return (data != null ? _in8jhgnd.NpatAnswerStatus.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_ilkwrw46.NpatAnswerView?>()) {
+      return (data != null ? _ilkwrw46.NpatAnswerView.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_iletvvfl.NpatAnswers?>()) {
+      return (data != null ? _iletvvfl.NpatAnswers.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_iz6qot24.NpatCategory?>()) {
+      return (data != null ? _iz6qot24.NpatCategory.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_it2m4pyw.NpatPhase?>()) {
+      return (data != null ? _it2m4pyw.NpatPhase.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_iicowcpr.SubmitAnswers?>()) {
+      return (data != null ? _iicowcpr.SubmitAnswers.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_iicowcpr.VoteAnswer?>()) {
+      return (data != null ? _iicowcpr.VoteAnswer.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_ivv9pe6y.CreatedRoom?>()) {
       return (data != null ? _ivv9pe6y.CreatedRoom.fromJson(data) : null) as T;
@@ -381,6 +489,25 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_ikl14k3h.Round?>()) {
       return (data != null ? _ikl14k3h.Round.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_ifxke7un.RoundDeadline?>()) {
+      return (data != null ? _ifxke7un.RoundDeadline.fromJson(data) : null)
+          as T;
+    }
+    if (t == List<_ilkwrw46.NpatAnswerView>) {
+      return (data as List)
+              .map((e) => deserialize<_ilkwrw46.NpatAnswerView>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<String>) {
+      return (data as List).map((e) => deserialize<String>(e)).toList() as T;
+    }
+    if (t == Map<String, int>) {
+      return (data as Map).map(
+            (k, v) => MapEntry(deserialize<String>(k), deserialize<int>(v)),
+          )
+          as T;
+    }
     if (t == List<_itcqqvrb.PlayerView>) {
       return (data as List)
               .map((e) => deserialize<_itcqqvrb.PlayerView>(e))
@@ -402,6 +529,15 @@ class Protocol extends _is.DatabaseSerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _ia5qc9mn.NpatView => 'NpatView',
+      _iicowcpr.FinishReview => 'FinishReview',
+      _in8jhgnd.NpatAnswerStatus => 'NpatAnswerStatus',
+      _ilkwrw46.NpatAnswerView => 'NpatAnswerView',
+      _iletvvfl.NpatAnswers => 'NpatAnswers',
+      _iz6qot24.NpatCategory => 'NpatCategory',
+      _it2m4pyw.NpatPhase => 'NpatPhase',
+      _iicowcpr.SubmitAnswers => 'SubmitAnswers',
+      _iicowcpr.VoteAnswer => 'VoteAnswer',
       _ivv9pe6y.CreatedRoom => 'CreatedRoom',
       _i3og85at.Player => 'Player',
       _itcqqvrb.PlayerView => 'PlayerView',
@@ -412,6 +548,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _iq9fqyv5.RoomStatus => 'RoomStatus',
       _i46apeqh.RoomView => 'RoomView',
       _ikl14k3h.Round => 'Round',
+      _ifxke7un.RoundDeadline => 'RoundDeadline',
       _ => null,
     };
   }
@@ -426,6 +563,24 @@ class Protocol extends _is.DatabaseSerializationManager
     }
 
     switch (data) {
+      case _ia5qc9mn.NpatView():
+        return 'NpatView';
+      case _iicowcpr.FinishReview():
+        return 'FinishReview';
+      case _in8jhgnd.NpatAnswerStatus():
+        return 'NpatAnswerStatus';
+      case _ilkwrw46.NpatAnswerView():
+        return 'NpatAnswerView';
+      case _iletvvfl.NpatAnswers():
+        return 'NpatAnswers';
+      case _iz6qot24.NpatCategory():
+        return 'NpatCategory';
+      case _it2m4pyw.NpatPhase():
+        return 'NpatPhase';
+      case _iicowcpr.SubmitAnswers():
+        return 'SubmitAnswers';
+      case _iicowcpr.VoteAnswer():
+        return 'VoteAnswer';
       case _ivv9pe6y.CreatedRoom():
         return 'CreatedRoom';
       case _i3og85at.Player():
@@ -446,6 +601,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'RoomView';
       case _ikl14k3h.Round():
         return 'Round';
+      case _ifxke7un.RoundDeadline():
+        return 'RoundDeadline';
     }
     className = _iais.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -471,6 +628,33 @@ class Protocol extends _is.DatabaseSerializationManager
     var dataClassName = data['className'];
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
+    }
+    if (dataClassName == 'NpatView') {
+      return deserialize<_ia5qc9mn.NpatView>(data['data']);
+    }
+    if (dataClassName == 'FinishReview') {
+      return deserialize<_iicowcpr.FinishReview>(data['data']);
+    }
+    if (dataClassName == 'NpatAnswerStatus') {
+      return deserialize<_in8jhgnd.NpatAnswerStatus>(data['data']);
+    }
+    if (dataClassName == 'NpatAnswerView') {
+      return deserialize<_ilkwrw46.NpatAnswerView>(data['data']);
+    }
+    if (dataClassName == 'NpatAnswers') {
+      return deserialize<_iletvvfl.NpatAnswers>(data['data']);
+    }
+    if (dataClassName == 'NpatCategory') {
+      return deserialize<_iz6qot24.NpatCategory>(data['data']);
+    }
+    if (dataClassName == 'NpatPhase') {
+      return deserialize<_it2m4pyw.NpatPhase>(data['data']);
+    }
+    if (dataClassName == 'SubmitAnswers') {
+      return deserialize<_iicowcpr.SubmitAnswers>(data['data']);
+    }
+    if (dataClassName == 'VoteAnswer') {
+      return deserialize<_iicowcpr.VoteAnswer>(data['data']);
     }
     if (dataClassName == 'CreatedRoom') {
       return deserialize<_ivv9pe6y.CreatedRoom>(data['data']);
@@ -501,6 +685,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'Round') {
       return deserialize<_ikl14k3h.Round>(data['data']);
+    }
+    if (dataClassName == 'RoundDeadline') {
+      return deserialize<_ifxke7un.RoundDeadline>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iais.Protocol().deserializeByClassName({

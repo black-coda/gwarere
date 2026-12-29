@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:gwarere_client/gwarere_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
 
@@ -9,6 +10,7 @@ import '../../lobby/bloc/room_bloc.dart';
 import '../../lobby/data/lobby_tour_store.dart';
 import '../../lobby/data/room_repository.dart';
 import '../../lobby/view/lobby_screen.dart';
+import '../../npat/view/npat_game_screen.dart';
 import '../../session/session_cubit.dart';
 import '../../session/view/name_screen.dart';
 import 'home_screen.dart';
@@ -58,6 +60,13 @@ class _SignedInFlowState extends State<SignedInFlow> {
       state is RoomReconnecting ||
       state is RoomLeaving ||
       state is RoomClosed;
+
+  static RoomView? _viewIn(RoomState state) => switch (state) {
+    RoomLive(:final view) => view,
+    RoomReconnecting(:final last) => last,
+    RoomLeaving(:final last) => last,
+    _ => null,
+  };
 
   @override
   void initState() {
@@ -132,6 +141,17 @@ class _SignedInFlowState extends State<SignedInFlow> {
         },
         builder: (context, state) {
           if (_isInRoom(state)) {
+            final view = _viewIn(state);
+            if (view != null &&
+                view.gameId == HomeScreen.gameId &&
+                view.status != RoomStatus.lobby) {
+              return NpatGameScreen(
+                key: ValueKey('npat-game-${view.roomId}'),
+                roomId: view.roomId,
+                currentUserId: widget.userId,
+                currentCharacter: widget.character,
+              );
+            }
             return LobbyScreen(
               currentUserId: widget.userId,
               currentCharacter: widget.character,

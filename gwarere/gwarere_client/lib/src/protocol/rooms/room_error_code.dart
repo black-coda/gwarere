@@ -19,7 +19,8 @@ enum RoomErrorCode implements _isc.SerializableModel {
   roomNotFound,
   notMember,
   alreadyStarted,
-  rateLimited;
+  rateLimited,
+  notAllowed;
 
   static RoomErrorCode fromJson(String name) {
     switch (name) {
@@ -33,6 +34,8 @@ enum RoomErrorCode implements _isc.SerializableModel {
         return RoomErrorCode.alreadyStarted;
       case 'rateLimited':
         return RoomErrorCode.rateLimited;
+      case 'notAllowed':
+        return RoomErrorCode.notAllowed;
       default:
         throw ArgumentError(
           'Value "$name" cannot be converted to "RoomErrorCode"',

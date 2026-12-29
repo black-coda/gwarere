@@ -172,6 +172,16 @@ class JoinCall {
   int get hashCode => Object.hash(code, name);
 }
 
+class ActionCall {
+  const ActionCall(this.roomId, this.action);
+
+  final int roomId;
+  final PlayerAction action;
+
+  @override
+  String toString() => 'ActionCall($roomId, $action)';
+}
+
 /// In-memory room server for bloc and widget tests.
 ///
 /// Each `watchRoom` call takes the next stream from [watchStreams]. When the
@@ -184,9 +194,15 @@ class FakeRoomRepository implements RoomRepository {
     this.createError,
     this.joinError,
     this.leaveError,
+    this.startGameError,
+    this.actError,
+    this.nextRoundError,
     this.createGate,
     this.joinGate,
     this.leaveGate,
+    this.startGameGate,
+    this.actGate,
+    this.nextRoundGate,
   }) : _watchStreams = [...watchStreams];
 
   CreatedRoom? createdRoom;
@@ -195,16 +211,25 @@ class FakeRoomRepository implements RoomRepository {
   Object? createError;
   Object? joinError;
   Object? leaveError;
+  Object? startGameError;
+  Object? actError;
+  Object? nextRoundError;
 
   /// When set, the matching call waits for this future before answering.
   Completer<void>? createGate;
   Completer<void>? joinGate;
   Completer<void>? leaveGate;
+  Completer<void>? startGameGate;
+  Completer<void>? actGate;
+  Completer<void>? nextRoundGate;
 
   final List<CreateCall> createCalls = [];
   final List<JoinCall> joinCalls = [];
   final List<int> watchCalls = [];
   final List<int> leaveCalls = [];
+  final List<int> startGameCalls = [];
+  final List<ActionCall> actionCalls = [];
+  final List<int> nextRoundCalls = [];
   int watchCount = 0;
 
   @override
@@ -247,6 +272,33 @@ class FakeRoomRepository implements RoomRepository {
     final gate = leaveGate;
     if (gate != null) await gate.future;
     final error = leaveError;
+    if (error != null) throw error;
+  }
+
+  @override
+  Future<void> startGame(int roomId) async {
+    startGameCalls.add(roomId);
+    final gate = startGameGate;
+    if (gate != null) await gate.future;
+    final error = startGameError;
+    if (error != null) throw error;
+  }
+
+  @override
+  Future<void> act(int roomId, PlayerAction action) async {
+    actionCalls.add(ActionCall(roomId, action));
+    final gate = actGate;
+    if (gate != null) await gate.future;
+    final error = actError;
+    if (error != null) throw error;
+  }
+
+  @override
+  Future<void> nextRound(int roomId) async {
+    nextRoundCalls.add(roomId);
+    final gate = nextRoundGate;
+    if (gate != null) await gate.future;
+    final error = nextRoundError;
     if (error != null) throw error;
   }
 }
@@ -301,4 +353,79 @@ Future<void> pumpUntil(
     }
     await Future<void>.delayed(const Duration(milliseconds: 1));
   }
+}
+
+NpatAnswerView npatAnswer({
+  required String authorId,
+  required NpatCategory category,
+  required String text,
+  NpatAnswerStatus status = NpatAnswerStatus.pending,
+  int rejectVotes = 0,
+  bool yourVote = false,
+  int? points,
+}) => NpatAnswerView(
+  authorId: authorId,
+  category: category,
+  text: text,
+  status: status,
+  rejectVotes: rejectVotes,
+  yourVote: yourVote,
+  points: points,
+);
+
+NpatView npatView({
+  int roundNumber = 1,
+  int totalRounds = 5,
+  String letter = 'A',
+  NpatPhase phase = NpatPhase.answering,
+  List<NpatAnswerView> answers = const [],
+  List<String> donePlayerIds = const [],
+  NpatAnswers? ownAnswers,
+  Map<String, int> roundPoints = const {},
+  int votesToReject = 2,
+}) => NpatView(
+  roundNumber: roundNumber,
+  totalRounds: totalRounds,
+  letter: letter,
+  phase: phase,
+  answers: answers,
+  donePlayerIds: donePlayerIds,
+  ownAnswers: ownAnswers,
+  roundPoints: roundPoints,
+  votesToReject: votesToReject,
+);
+
+RoomView npatRoomView({
+  int roomId = 7,
+  String code = 'ABCD',
+  RoomStatus status = RoomStatus.playing,
+  String hostId = 'user-1',
+  String gameId = 'npat',
+  int duplicatePoints = 5,
+  required List<PlayerView> players,
+  required NpatView view,
+  int? secondsLeft,
+  int version = 0,
+}) {
+  final phase = view.phase;
+  return RoomView(
+    roomId: roomId,
+    code: code,
+    status: status,
+    hostId: hostId,
+    gameId: gameId,
+    duplicatePoints: duplicatePoints,
+    players: players,
+    phase: phase.name,
+    roundNumber: view.roundNumber,
+    secondsLeft:
+        secondsLeft ??
+        switch (phase) {
+          NpatPhase.answering => 90,
+          NpatPhase.review => 60,
+          NpatPhase.results => null,
+        },
+    gameView: view,
+    version: version,
+  );
 }

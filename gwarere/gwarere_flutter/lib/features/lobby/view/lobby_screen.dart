@@ -492,20 +492,25 @@ class _LobbyView extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               GSlideButton(
+                                key: const ValueKey('start-round-button'),
                                 label: 'Start round',
                                 sticker: currentCharacter,
-                                // Starting needs the game engine and game
-                                // screens from the next build step.
-                                onDone: null,
+                                onDone: players.length >= 2 && live && !leaving
+                                    ? () => context.read<RoomBloc>().add(
+                                        const RoomGameStartRequested(),
+                                      )
+                                    : null,
                               ),
-                              if (players.length >= 2) ...[
-                                const SizedBox(height: GSpace.sm),
-                                Text(
-                                  'The game is not ready yet.',
-                                  style: mutedBody,
-                                  textAlign: TextAlign.center,
-                                ),
-                              ],
+                              const SizedBox(height: GSpace.sm),
+                              Text(
+                                players.length < 2
+                                    ? 'Invite at least one friend to start.'
+                                    : !live
+                                    ? 'Reconnecting… you can start when you are back.'
+                                    : 'Slide to start when everyone is ready.',
+                                style: mutedBody,
+                                textAlign: TextAlign.center,
+                              ),
                             ],
                           )
                         : Text(

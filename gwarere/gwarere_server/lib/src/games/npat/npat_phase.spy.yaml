@@ -1,0 +1,8 @@
+### The three beats of one Name Place Animal Thing round: players write,
+### everyone judges the answers, then the round is scored.
+enum: NpatPhase
+serialized: byName
+values:
+  - answering
+  - review
+  - results

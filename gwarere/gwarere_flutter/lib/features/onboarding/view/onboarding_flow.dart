@@ -6,7 +6,6 @@ import '../../../core/entry_intent.dart';
 import '../../../core/player_character.dart';
 import '../../../core/player_name.dart';
 import '../../../core/theme.dart';
-import '../../../ui/display_field.dart';
 import '../../../ui/g_buttons.dart';
 import '../../../ui/g_text_field.dart';
 import '../../../ui/game_character.dart';
@@ -547,7 +546,7 @@ class _OnboardingFlowState extends State<OnboardingFlow> {
             bodyStyle: bodyStyle,
           ),
           const SizedBox(height: GSpace.lg),
-          GDisplayField(
+          GTextField(
             label: 'Your name',
             controller: _nameController,
             focusNode: _nameFocus,
@@ -637,14 +636,12 @@ class _StepWords extends StatelessWidget {
     required this.titleStyle,
     required this.body,
     required this.bodyStyle,
-    this.appTitleStyle,
   });
 
   final String title;
   final TextStyle? titleStyle;
   final String body;
   final TextStyle bodyStyle;
-  final TextStyle? appTitleStyle;
 
   @override
   Widget build(BuildContext context) {

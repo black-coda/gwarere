@@ -1,0 +1,3 @@
+### Mark yourself done voting; review moves on once every player is done.
+class: FinishReview
+extends: PlayerAction

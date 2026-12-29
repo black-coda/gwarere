@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gwarere/core/theme.dart';
 import 'package:gwarere/core/wobbo_localizations.dart';
-import 'package:gwarere/features/lobby/data/lobby_tour_store.dart';
 import 'package:gwarere/features/lobby/data/room_repository.dart';
 import 'package:gwarere/features/lobby/view/lobby_screen.dart';
 import 'package:gwarere/features/session/session_cubit.dart';

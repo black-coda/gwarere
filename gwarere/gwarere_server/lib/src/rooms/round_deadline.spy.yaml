@@ -1,0 +1,9 @@
+### Tells the server to close a round phase when its timer runs out. Stale
+### deadlines (wrong round or phase) are ignored.
+class: RoundDeadline
+serverOnly: true
+fields:
+  roomId: int
+  roundNumber: int
+  ### Engine phase the timer was set for.
+  phase: String

@@ -199,6 +199,143 @@ void main() {
     );
   });
 
+  group('start game', () {
+    late FakeRoomRepository repository;
+    late StreamController<RoomView> watch;
+    final playing = npatRoomView(
+      players: [host, guest],
+      view: npatView(),
+      version: 2,
+    );
+
+    blocTest<RoomBloc, RoomState>(
+      'asks the server once per slide and stops once the game is on',
+      setUp: () {
+        watch = StreamController<RoomView>();
+        addTearDown(() => unawaited(watch.close()));
+        repository = FakeRoomRepository(
+          watchStreams: [watch.stream],
+          startGameGate: Completer<void>(),
+        );
+      },
+      build: () => buildBloc(repository),
+      act: (bloc) async {
+        bloc.add(create);
+        watch.add(viewOne);
+        await pumpUntil(() => bloc.state is RoomLive);
+        bloc.add(const RoomGameStartRequested());
+        await pumpUntil(() => repository.startGameCalls.isNotEmpty);
+        // A second slide while the first request is on its way is ignored.
+        bloc.add(const RoomGameStartRequested());
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        repository.startGameGate!.complete();
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        watch.add(playing);
+        await pumpUntil(() {
+          final state = bloc.state;
+          return state is RoomLive && state.view.status == RoomStatus.playing;
+        });
+        bloc.add(const RoomGameStartRequested());
+      },
+      wait: const Duration(milliseconds: 30),
+      expect: () => [
+        const RoomSubmitting(),
+        const RoomConnecting(7),
+        RoomLive(viewOne),
+        RoomLive(playing),
+      ],
+      verify: (_) {
+        expect(repository.startGameCalls, [7]);
+      },
+    );
+
+    blocTest<RoomBloc, RoomState>(
+      'shows the server reason when starting fails and can try again',
+      setUp: () {
+        watch = StreamController<RoomView>();
+        addTearDown(() => unawaited(watch.close()));
+        repository = FakeRoomRepository(
+          watchStreams: [watch.stream],
+          startGameError: const RoomRejected('Need one more player.'),
+        );
+      },
+      build: () => buildBloc(repository),
+      act: (bloc) async {
+        bloc.add(create);
+        watch.add(viewOne);
+        await pumpUntil(() => bloc.state is RoomLive);
+        bloc.add(const RoomGameStartRequested());
+        await pumpUntil(() {
+          final state = bloc.state;
+          return state is RoomLive && state.notice != null;
+        });
+        bloc.add(const RoomNoticeDismissed());
+        await pumpUntil(() {
+          final state = bloc.state;
+          return state is RoomLive && state.notice == null;
+        });
+        repository.startGameError = null;
+        bloc.add(const RoomGameStartRequested());
+        await pumpUntil(() => repository.startGameCalls.length == 2);
+      },
+      wait: const Duration(milliseconds: 30),
+      expect: () => [
+        const RoomSubmitting(),
+        const RoomConnecting(7),
+        RoomLive(viewOne),
+        RoomLive(viewOne, notice: 'Need one more player.'),
+        RoomLive(viewOne),
+      ],
+      verify: (_) {
+        expect(repository.startGameCalls, [7, 7]);
+      },
+    );
+
+    blocTest<RoomBloc, RoomState>(
+      'shows a plain message when the start request cannot reach the server',
+      setUp: () {
+        watch = StreamController<RoomView>();
+        addTearDown(() => unawaited(watch.close()));
+        repository = FakeRoomRepository(
+          watchStreams: [watch.stream],
+          startGameError: StateError('offline'),
+        );
+      },
+      build: () => buildBloc(repository),
+      act: (bloc) async {
+        bloc.add(create);
+        watch.add(viewOne);
+        await pumpUntil(() => bloc.state is RoomLive);
+        bloc.add(const RoomGameStartRequested());
+        await pumpUntil(() {
+          final state = bloc.state;
+          return state is RoomLive && state.notice != null;
+        });
+      },
+      wait: const Duration(milliseconds: 30),
+      expect: () => [
+        const RoomSubmitting(),
+        const RoomConnecting(7),
+        RoomLive(viewOne),
+        RoomLive(viewOne, notice: RoomMessages.startFailed),
+      ],
+    );
+
+    blocTest<RoomBloc, RoomState>(
+      'ignores a start request outside a live lobby',
+      setUp: () {
+        repository = FakeRoomRepository();
+      },
+      build: () => buildBloc(repository),
+      act: (bloc) => bloc.add(const RoomGameStartRequested()),
+      wait: const Duration(milliseconds: 20),
+      expect: () => const <RoomState>[],
+      verify: (_) {
+        expect(repository.startGameCalls, isEmpty);
+      },
+    );
+  });
+
   group('watch and reconnect', () {
     late FakeRoomRepository repository;
     late StreamController<RoomView> first;
@@ -448,5 +585,18 @@ void main() {
         RoomLive(viewThree),
       ],
     );
+  });
+
+  test('close wakes and stops a live watch', () async {
+    final watch = StreamController<RoomView>();
+    addTearDown(() => unawaited(watch.close()));
+    final repository = FakeRoomRepository(watchStreams: [watch.stream]);
+    final bloc = buildBloc(repository);
+    bloc.add(create);
+    watch.add(viewOne);
+    await pumpUntil(() => bloc.state is RoomLive);
+
+    await bloc.close().timeout(const Duration(seconds: 1));
+    expect(bloc.state, isA<RoomLive>());
   });
 }

@@ -1,0 +1,9 @@
+### The four answers each player gives every round. The name answer is
+### `nameEntry` because `name` is reserved on Dart enums.
+enum: NpatCategory
+serialized: byName
+values:
+  - nameEntry
+  - place
+  - animal
+  - thing
