@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:wobbo/wobbo.dart';
 
 import 'client.dart';
+import 'core/game_audio.dart';
 import 'core/theme.dart';
 import 'core/wobbo_localizations.dart';
 import 'features/lobby/data/lobby_tour_store.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await loadGameCharacters();
   await initializeClient();
+  GameAudio.instance.attach(AssetGameAudioBackend());
   final sessionCubit = SessionCubit(
     repository: ClientSessionRepository(client),
     nameStore: SharedPreferencesPlayerNameStore(),

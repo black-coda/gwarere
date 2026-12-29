@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:gwarere/core/game_audio.dart';
 import 'package:gwarere/features/lobby/data/lobby_tour_store.dart';
 import 'package:gwarere/features/lobby/data/room_repository.dart';
 import 'package:gwarere/features/onboarding/onboarding_store.dart';
@@ -428,4 +429,45 @@ RoomView npatRoomView({
     gameView: view,
     version: version,
   );
+}
+
+/// Records audio calls instead of touching platform channels.
+class FakeGameAudioBackend implements GameAudioBackend {
+  final List<String> calls = [];
+  bool muted = false;
+  bool disposed = false;
+
+  @override
+  Future<void> playLoop(String track) async {
+    calls.add('loop:$track');
+  }
+
+  @override
+  Future<void> playOnce(String track) async {
+    calls.add('once:$track');
+  }
+
+  @override
+  Future<void> stopLoop() async {
+    calls.add('stopLoop');
+  }
+
+  @override
+  Future<void> stopOneShot() async {
+    calls.add('stopOneShot');
+  }
+
+  @override
+  Future<void> setMuted(bool value) async {
+    muted = value;
+    calls.add('muted:$value');
+  }
+
+  @override
+  Future<void> dispose() async {
+    disposed = true;
+  }
+
+  List<String> get played =>
+      calls.where((call) => call.contains(':audio/')).toList();
 }

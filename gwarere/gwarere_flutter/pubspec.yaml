@@ -26,6 +26,7 @@ resolution: workspace
 dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
+  audioplayers: ^6.8.1
   bloc: ^9.2.3
   bloc_concurrency: ^0.3.2
   cupertino_icons: ^1.0.5
@@ -76,6 +77,7 @@ flutter:
   # https://flutter.dev/assets-and-images/#from-packages
   assets:
     - assets/config.json
+    - assets/audio/
 
   fonts:
     - family: Inter

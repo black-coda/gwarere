@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gwarere/core/game_audio.dart';
 import 'package:gwarere/core/theme.dart';
 import 'package:gwarere/core/wobbo_localizations.dart';
 import 'package:gwarere/features/lobby/bloc/room_bloc.dart';
@@ -658,6 +659,57 @@ void main() {
     // The in-screen note clears at once; the floating banner lingers briefly.
     await _settle(tester, const Duration(seconds: 7));
     expect(find.text('Reconnecting'), findsNothing);
+  });
+
+  testWidgets('game audio follows the match, mute and the recap', (
+    tester,
+  ) async {
+    final audio = GameAudio.instance;
+    final backend = FakeGameAudioBackend();
+    audio.attach(backend);
+    addTearDown(audio.detach);
+
+    final game = await _pumpGame(
+      tester,
+      initial: npatRoomView(
+        players: [me, guest],
+        view: npatView(letter: 'A'),
+        secondsLeft: 60,
+      ),
+    );
+    expect(backend.played, contains('once:$kGameStartTrack'));
+    expect(backend.played, isNot(contains('loop:$kGameTrack')));
+
+    await tester.pump(const Duration(seconds: 3));
+    expect(backend.played, contains('loop:$kGameTrack'));
+
+    await _tap(tester, find.byKey(const ValueKey('mute-button')));
+    expect(backend.muted, isTrue);
+    await _tap(tester, find.byKey(const ValueKey('mute-button')));
+    expect(backend.muted, isFalse);
+
+    await _push(
+      tester,
+      game,
+      npatRoomView(
+        players: [me, guest],
+        version: 1,
+        view: npatView(
+          phase: NpatPhase.results,
+          roundPoints: const {'user-1': 10, 'guest-1': 0},
+        ),
+      ),
+    );
+    await _tap(tester, find.byKey(const ValueKey('recap-button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(Recap), findsOneWidget);
+    expect(backend.played.last, 'loop:$kRecapTrack');
+
+    Navigator.of(tester.element(find.byType(Recap))).pop();
+    await _settle(tester, const Duration(milliseconds: 800));
+    expect(find.byType(Recap), findsNothing);
+    expect(backend.played.last, 'loop:$kGameTrack');
   });
 
   testWidgets('all NPAT screens fit a small phone at 200% text', (

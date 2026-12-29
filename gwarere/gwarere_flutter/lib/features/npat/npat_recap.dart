@@ -1,6 +1,8 @@
 import 'package:gwarere_client/gwarere_client.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
 
+import '../../core/game_audio.dart';
 import '../../core/theme.dart';
 import '../../ui/game_character.dart';
 import 'npat_text.dart';
@@ -115,4 +117,21 @@ List<RecapPage> npatRecapPages({
       back: RecapBack.waves,
     ),
   ];
+}
+
+/// Shows the recap with its own track, then brings the game music back when
+/// the recap closes.
+Future<void> showNpatRecap(
+  BuildContext context, {
+  required List<RecapPage> pages,
+  required String done,
+}) async {
+  final audio = GameAudio.instance;
+  final started = audio.enterRecap();
+  try {
+    await showRecap(context, pages: pages, done: done);
+  } finally {
+    await started;
+    await audio.exitRecap();
+  }
 }

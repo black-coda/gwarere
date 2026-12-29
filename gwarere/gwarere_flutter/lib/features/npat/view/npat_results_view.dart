@@ -178,7 +178,7 @@ class NpatResultsView extends StatelessWidget {
                 label: 'Show recap',
                 icon: Icons.auto_awesome_rounded,
                 onPressed: live
-                    ? () => showRecap(
+                    ? () => showNpatRecap(
                         context,
                         pages: npatRecapPages(
                           room: room,

@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gwarere_client/gwarere_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
 
 import '../../../core/entry_intent.dart';
+import '../../../core/game_audio.dart';
 import '../../../core/theme.dart';
 import '../../../ui/game_character.dart';
 import '../../lobby/bloc/room_bloc.dart';
@@ -72,6 +75,7 @@ class _SignedInFlowState extends State<SignedInFlow> {
   void initState() {
     super.initState();
     _roomBloc = RoomBloc(repository: context.read<RoomRepository>());
+    unawaited(GameAudio.instance.playMenuMusic());
     final intent = widget.initialIntent;
     if (intent != null) {
       widget.onEntryHandled?.call();
@@ -94,8 +98,23 @@ class _SignedInFlowState extends State<SignedInFlow> {
 
   @override
   void dispose() {
+    unawaited(GameAudio.instance.stopAll());
     _roomBloc.close();
     super.dispose();
+  }
+
+  /// Routes the background music to the screen currently on show.
+  void _syncMusic(RoomState state) {
+    final view = _viewIn(state);
+    final inGame =
+        view != null &&
+        view.gameId == HomeScreen.gameId &&
+        view.status != RoomStatus.lobby;
+    if (inGame) {
+      unawaited(GameAudio.instance.startGameMusic());
+    } else {
+      unawaited(GameAudio.instance.playMenuMusic());
+    }
   }
 
   void _backToHome() {
@@ -132,6 +151,7 @@ class _SignedInFlowState extends State<SignedInFlow> {
       value: _roomBloc,
       child: BlocConsumer<RoomBloc, RoomState>(
         listener: (context, state) {
+          _syncMusic(state);
           if (_showJoin && _isInRoom(state)) {
             setState(() => _showJoin = false);
           }

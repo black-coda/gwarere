@@ -5,6 +5,7 @@ import 'package:gwarere_client/gwarere_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
 
+import '../../../core/game_audio.dart';
 import '../../lobby/bloc/room_bloc.dart';
 import '../../lobby/data/room_repository.dart';
 import '../bloc/npat_bloc.dart';
@@ -63,11 +64,14 @@ class _NpatGameScreenState extends State<NpatGameScreen> {
     );
     final state = context.read<RoomBloc>().state;
     _syncFromState(state, initial: true);
+    unawaited(GameAudio.instance.startGameMusic());
   }
 
   @override
   void dispose() {
     _countdownTimer?.cancel();
+    unawaited(GameAudio.instance.stopGameMusic());
+    unawaited(GameAudio.instance.setMuted(false));
     _npatBloc.close();
     super.dispose();
   }
@@ -240,7 +244,7 @@ class _NpatGameScreenState extends State<NpatGameScreen> {
   }
 
   Future<void> _showRecap(RoomView room, NpatView view) {
-    return showRecap(
+    return showNpatRecap(
       context,
       pages: npatRecapPages(
         room: room,
@@ -250,6 +254,12 @@ class _NpatGameScreenState extends State<NpatGameScreen> {
       ),
       done: 'Done',
     );
+  }
+
+  void _toggleMute() {
+    final next = !_muted;
+    setState(() => _muted = next);
+    unawaited(GameAudio.instance.setMuted(next));
   }
 
   Widget _bodyFor(
@@ -385,7 +395,7 @@ class _NpatGameScreenState extends State<NpatGameScreen> {
                   leaving: leaving,
                   reconnecting: reconnecting,
                   muted: _muted,
-                  onToggleMute: () => setState(() => _muted = !_muted),
+                  onToggleMute: _toggleMute,
                   onLeave: _confirmLeave,
                   notice: _noticeIn(state),
                   onDismissNotice: () => context.read<RoomBloc>().add(
