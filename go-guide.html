@@ -1,0 +1,2423 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gwaréré — Go Backend Guide</title>
+  <meta name="description" content="A practical guide to replacing Gwaréré's Serverpod backend with Go: requirements, architecture, REST and WebSocket API, PostgreSQL schema, Go packages, Flutter changes and a migration plan." />
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --cream: #F1DAC4;
+      --paper: #FFF9F2;
+      --white: #FFFFFF;
+      --ink: #0D0C1D;
+      --ink-soft: #3B3747;
+      --muted: #6E6572;
+      --spruce: #214E34;
+      --olive: #5C7457;
+      --mauve: #754F44;
+      --gold: #C9892B;
+      --line: rgba(13, 12, 29, 0.12);
+      --shadow: 0 18px 40px rgba(13, 12, 29, 0.10);
+      --radius: 24px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: "Nunito", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --display: "Fredoka", "Nunito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 24px;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 85% -10%, rgba(33, 78, 52, 0.18), transparent 60%),
+        radial-gradient(900px 500px at 0% 20%, rgba(117, 79, 68, 0.14), transparent 55%),
+        var(--cream);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--spruce); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 28px 20px 40px;
+      background: rgba(255, 249, 242, 0.82);
+      border-right: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 26px;
+      padding: 0 6px;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: var(--cream);
+      background: linear-gradient(145deg, var(--spruce), var(--olive));
+      font-family: var(--display);
+      font-size: 22px;
+      font-weight: 700;
+      box-shadow: 0 8px 18px rgba(33, 78, 52, 0.28);
+    }
+
+    .brand strong {
+      display: block;
+      font-family: var(--display);
+      font-size: 18px;
+      line-height: 1.15;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .toc-title {
+      margin: 0 8px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--mauve);
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 10px;
+      color: var(--ink-soft);
+      text-decoration: none;
+      font-size: 13.5px;
+      line-height: 1.35;
+    }
+
+    .toc a:hover { background: rgba(33, 78, 52, 0.08); color: var(--spruce); }
+
+    .toc a.sub {
+      padding-left: 24px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .toc a.sub:hover { color: var(--spruce); }
+
+    /* Main */
+    .main {
+      min-width: 0;
+      padding: 36px clamp(20px, 4vw, 64px) 90px;
+    }
+
+    .content {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(30px, 5vw, 56px);
+      margin-bottom: 34px;
+      border-radius: 32px;
+      color: var(--cream);
+      background:
+        radial-gradient(700px 300px at 100% 0%, rgba(92, 116, 87, 0.55), transparent 60%),
+        linear-gradient(135deg, #0D0C1D 0%, #173225 58%, #214E34 100%);
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      right: -90px;
+      bottom: -150px;
+      border-radius: 50%;
+      border: 42px solid rgba(241, 218, 196, 0.09);
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(241, 218, 196, 0.12);
+      border: 1px solid rgba(241, 218, 196, 0.22);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+    }
+
+    .hero h1 {
+      position: relative;
+      z-index: 1;
+      margin: 18px 0 12px;
+      font-family: var(--display);
+      font-size: clamp(34px, 5vw, 58px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: #FFF9F2;
+    }
+
+    .hero p {
+      position: relative;
+      z-index: 1;
+      max-width: 820px;
+      margin: 0;
+      font-size: clamp(15px, 1.8vw, 18px);
+      color: rgba(241, 218, 196, 0.86);
+    }
+
+    .hero p code {
+      background: rgba(241, 218, 196, 0.16);
+      color: #FFF9F2;
+    }
+
+    .hero-badges {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 24px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(241, 218, 196, 0.20);
+      color: #FFF9F2;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    section {
+      margin: 0 0 34px;
+    }
+
+    .card {
+      padding: clamp(20px, 3vw, 34px);
+      border-radius: var(--radius);
+      background: rgba(255, 250, 245, 0.92);
+      border: 1px solid rgba(13, 12, 29, 0.08);
+      box-shadow: 0 10px 30px rgba(13, 12, 29, 0.06);
+    }
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 14px;
+      font-family: var(--display);
+      font-size: clamp(24px, 3vw, 32px);
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    h2 .num {
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--spruce);
+      color: var(--cream);
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 6px 14px rgba(33, 78, 52, 0.22);
+    }
+
+    h3 {
+      margin: 28px 0 10px;
+      font-family: var(--display);
+      font-size: 20px;
+      line-height: 1.25;
+      color: var(--spruce);
+    }
+
+    h3:first-child { margin-top: 0; }
+
+    h4 {
+      margin: 20px 0 8px;
+      font-size: 15px;
+      color: var(--mauve);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    p { margin: 0 0 12px; }
+
+    .lead {
+      font-size: 16.5px;
+      color: var(--ink-soft);
+    }
+
+    .muted { color: var(--muted); }
+
+    ul, ol {
+      margin: 0 0 14px;
+      padding-left: 22px;
+    }
+
+    li { margin-bottom: 5px; }
+
+    code {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(33, 78, 52, 0.09);
+      color: #173b27;
+      font-family: var(--mono);
+      font-size: 0.87em;
+      word-break: break-word;
+    }
+
+    pre {
+      margin: 12px 0 16px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: #141424;
+      color: #F6EFE7;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    pre code {
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    /* Mermaid diagram cards */
+    .diagram-wrap {
+      margin: 18px 0 20px;
+      padding: 18px;
+      border-radius: 20px;
+      background: #FFFFFF;
+      border: 1px solid rgba(13, 12, 29, 0.08);
+      box-shadow: 0 8px 22px rgba(13, 12, 29, 0.05);
+      overflow-x: auto;
+    }
+
+    .diagram-wrap .caption {
+      margin: 0 0 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--mauve);
+    }
+
+    pre.mermaid {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    pre.mermaid svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Tables */
+    .table-wrap {
+      margin: 14px 0 18px;
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      background: rgba(33, 78, 52, 0.07);
+      color: var(--spruce);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    td code { white-space: nowrap; }
+
+    /* Callouts */
+    .callout {
+      margin: 16px 0;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(33, 78, 52, 0.16);
+      background: rgba(33, 78, 52, 0.07);
+      font-size: 14px;
+    }
+
+    .callout strong { color: var(--spruce); }
+
+    .callout.warn {
+      border-color: rgba(201, 137, 43, 0.28);
+      background: rgba(201, 137, 43, 0.10);
+    }
+
+    .callout.warn strong { color: #875a14; }
+
+    .callout.mauve {
+      border-color: rgba(117, 79, 68, 0.22);
+      background: rgba(117, 79, 68, 0.09);
+    }
+
+    .callout.mauve strong { color: var(--mauve); }
+
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Grid cards */
+    .grid {
+      display: grid;
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .mini-card {
+      padding: 16px 17px;
+      border-radius: 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 4px 12px rgba(13, 12, 29, 0.035);
+    }
+
+    .mini-card h4 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: var(--spruce);
+    }
+
+    .mini-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+
+    .mini-card ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+
+    .mini-card li:last-child { margin-bottom: 0; }
+
+    .verdict {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 16px;
+      margin: 18px 0 20px;
+    }
+
+    .verdict-main {
+      padding: 22px;
+      border-radius: 20px;
+      color: #FFF9F2;
+      background:
+        radial-gradient(500px 200px at 100% 0%, rgba(92, 116, 87, 0.55), transparent 70%),
+        linear-gradient(135deg, #0D0C1D, #214E34);
+      box-shadow: 0 12px 28px rgba(13, 12, 29, 0.16);
+    }
+
+    .verdict-main .eyebrow {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(241, 218, 196, 0.14);
+      border: 1px solid rgba(241, 218, 196, 0.25);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cream);
+    }
+
+    .verdict-main h3 {
+      margin: 12px 0 8px;
+      color: #FFF9F2;
+      font-size: 24px;
+    }
+
+    .verdict-main p {
+      margin: 0;
+      color: rgba(241, 218, 196, 0.88);
+      font-size: 14.5px;
+    }
+
+    .verdict-side {
+      padding: 20px;
+      border-radius: 20px;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 22px rgba(13, 12, 29, 0.05);
+    }
+
+    .verdict-side h4 { margin-top: 0; }
+
+    .verdict-side ul {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 8px 0 14px;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--spruce);
+      background: rgba(33, 78, 52, 0.09);
+      border: 1px solid rgba(33, 78, 52, 0.14);
+    }
+
+    .pill.mauve {
+      color: var(--mauve);
+      background: rgba(117, 79, 68, 0.09);
+      border-color: rgba(117, 79, 68, 0.15);
+    }
+
+    .pill.warn {
+      color: #875a14;
+      background: rgba(201, 137, 43, 0.12);
+      border-color: rgba(201, 137, 43, 0.22);
+    }
+
+    .steps {
+      counter-reset: step;
+      list-style: none;
+      padding: 0;
+      margin: 14px 0 18px;
+    }
+
+    .steps li {
+      counter-increment: step;
+      position: relative;
+      padding: 0 0 14px 44px;
+      margin: 0;
+    }
+
+    .steps li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: rgba(33, 78, 52, 0.12);
+      color: var(--spruce);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .steps li::after {
+      content: "";
+      position: absolute;
+      left: 13.5px;
+      top: 30px;
+      bottom: 2px;
+      width: 1px;
+      background: rgba(33, 78, 52, 0.18);
+    }
+
+    .steps li:last-child::after { display: none; }
+
+    .checklist {
+      list-style: none;
+      padding: 0;
+      margin: 12px 0 16px;
+    }
+
+    .checklist li {
+      position: relative;
+      padding-left: 28px;
+      margin-bottom: 8px;
+    }
+
+    .checklist li::before {
+      content: "✓";
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 18px;
+      height: 18px;
+      margin-top: 4px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      background: rgba(33, 78, 52, 0.12);
+      color: var(--spruce);
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .footer-note {
+      margin-top: 30px;
+      padding: 18px 20px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .mermaid-error {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(201, 137, 43, 0.12);
+      border: 1px solid rgba(201, 137, 43, 0.3);
+      font-size: 13px;
+      color: #7d5210;
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        padding: 18px 20px;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand { margin-bottom: 14px; }
+      .toc {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .toc a {
+        padding: 5px 9px;
+        background: rgba(33, 78, 52, 0.06);
+        font-size: 12px;
+      }
+      .toc a.sub { padding-left: 9px; }
+      .main { padding-top: 24px; }
+      .grid.two, .grid.three, .verdict { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .hero { border-radius: 24px; }
+      .card { border-radius: 20px; }
+      th, td { padding: 9px 10px; font-size: 12.5px; }
+      pre { font-size: 12px; }
+      .diagram-wrap { padding: 10px; border-radius: 16px; }
+      .diagram-wrap pre.mermaid { font-size: 12px; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .layout { display: block; }
+      .sidebar { display: none; }
+      .main { padding: 0; }
+      .card, .hero, .diagram-wrap { box-shadow: none; break-inside: avoid; }
+      pre.mermaid { overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Table of contents">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">G</div>
+        <div>
+          <strong>Gwaréré</strong>
+          <span>Go backend guide</span>
+        </div>
+      </div>
+      <p class="toc-title">On this page</p>
+      <nav class="toc">
+        <a href="#verdict">Verdict</a>
+        <a href="#requirements">Requirements</a>
+        <a class="sub" href="#functional">Functional parity</a>
+        <a class="sub" href="#nonfunctional">Non-functional</a>
+        <a href="#architecture">Architecture</a>
+        <a class="sub" href="#system-shape">System shape</a>
+        <a class="sub" href="#write-path">Write path</a>
+        <a class="sub" href="#realtime">Realtime and reconnects</a>
+        <a class="sub" href="#timers">Deadlines and timers</a>
+        <a class="sub" href="#auth">Authentication</a>
+        <a class="sub" href="#data-model">Data model</a>
+        <a href="#api">API contract</a>
+        <a href="#packages">Packages and layout</a>
+        <a class="sub" href="#project-layout">Project layout</a>
+        <a class="sub" href="#go-packages">Go packages</a>
+        <a class="sub" href="#flutter-packages">Flutter packages</a>
+        <a href="#blueprint">Implementation blueprint</a>
+        <a class="sub" href="#engine-interface">Game engine interface</a>
+        <a class="sub" href="#service-code">Service and worker code</a>
+        <a class="sub" href="#security">Security checklist</a>
+        <a href="#flutter">Flutter changes</a>
+        <a href="#testing">Testing and CI</a>
+        <a href="#migration">Migration plan</a>
+        <a href="#reference">Quick reference</a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div class="content">
+        <header class="hero">
+          <div class="hero-kicker">Proposal · Go backend · Flutter · PostgreSQL</div>
+          <h1>Gwaréré on Go</h1>
+          <p>
+            Yes — Go can run Gwaréré's backend, and it is a good fit for an
+            authoritative realtime party game. But it is not a drop-in swap:
+            Serverpod owns the client protocol, auth and timers today. This guide
+            sets out the requirements, target architecture, API, database,
+            Go packages and migration path for replacing it cleanly.
+          </p>
+          <div class="hero-badges">
+            <span class="badge">Go 1.24+</span>
+            <span class="badge">REST + WebSocket</span>
+            <span class="badge">pgx + sqlc + goose</span>
+            <span class="badge">PostgreSQL</span>
+            <span class="badge">Single binary</span>
+            <span class="badge">Flutter app stays</span>
+          </div>
+        </header>
+
+                <!-- ============================================================ -->
+        <section id="verdict" class="card">
+          <h2><span class="num">1</span>Verdict: yes, with eyes open</h2>
+
+          <div class="verdict">
+            <div class="verdict-main">
+              <span class="eyebrow">Short answer</span>
+              <h3>Go is a strong technical fit — as a replacement, not a plug-in.</h3>
+              <p>
+                Gwaréré's backend is small, stateful and realtime: one authoritative
+                room service, seven room operations, a live per-player view stream,
+                and guarded phase timers. Go handles that shape very well with a
+                single binary, cheap concurrent WebSockets and straightforward
+                PostgreSQL transactions. The cost is that Serverpod is woven into
+                the Flutter app through <code>gwarere_client</code>, authentication
+                and wire types. Moving to Go means replacing that layer too.
+              </p>
+            </div>
+            <div class="verdict-side">
+              <h4>What decides it</h4>
+              <ul>
+                <li><strong>Choose Go</strong> if the team is comfortable running Go and wants a standard HTTP/WebSocket API with low overhead and full ownership of auth, timers and deployment.</li>
+                <li><strong>Stay on Serverpod</strong> if the priority is shipping the next game fastest with generated end-to-end types and built-in anonymous auth.</li>
+                <li><strong>Do not</strong> try to make Go speak the Serverpod wire protocol. Replace the transport contract with REST + WebSocket instead.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Kept from today's design</h4>
+              <ul>
+                <li>Server owns all truth; phones send actions and render <code>RoomView</code>.</li>
+                <li>The three domain tables: <code>room</code>, <code>player</code>, <code>round</code>, with game state as JSON in the round.</li>
+                <li>Room rules, NPAT rules, scoring, phases, per-player view filtering and idempotent rejoin.</li>
+                <li>Transaction → room row lock → mutate → <code>version + 1</code> → commit → notify.</li>
+                <li>Saved deadline + guarded timeout handler; reconnect starts with a fresh snapshot.</li>
+                <li>Flutter screens, widgets, <code>SessionCubit</code>, <code>RoomBloc</code>, <code>NpatBloc</code> and the repository interfaces.</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h4>Replaced by the Go design</h4>
+              <ul>
+                <li><code>gwarere_server/</code> → a Go module with REST handlers, WebSocket watcher and a deadline worker.</li>
+                <li>Generated <code>gwarere_client/</code> → a small hand-written Dart HTTP + WebSocket client (or OpenAPI-generated client).</li>
+                <li>Serverpod anonymous auth → anonymous device sign-in with short-lived JWT access tokens and rotating refresh tokens.</li>
+                <li>Message channels → WebSocket subscriptions woken by PostgreSQL <code>LISTEN/NOTIFY</code>.</li>
+                <li>Future calls → a PostgreSQL-backed deadline ticker.</li>
+                <li><code>*.spy.yaml</code> models and Serverpod migrations → OpenAPI + Go/Dart structs, SQL + Goose migrations.</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3>Serverpod vs Go for this codebase</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Concern</th><th>Serverpod 4 today</th><th>Go proposal</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Typed client/server contract</td><td>Best-in-class: models and client generated from one source.</td><td>Manual work: OpenAPI 3.1 contract plus a thin Dart client. Still typed, but not free.</td></tr>
+                <tr><td>Anonymous auth and sessions</td><td>Built in, including client session manager and token refresh.</td><td>Own it: JWT signing, refresh rotation, secure storage, web cookies, tests.</td></tr>
+                <tr><td>Realtime room stream</td><td>Streaming endpoints and message channels.</td><td>Plain WebSocket; PostgreSQL <code>LISTEN/NOTIFY</code> wakes instances. Easy to debug with standard tools.</td></tr>
+                <tr><td>Timers</td><td>Persisted future calls with scheduling API.</td><td>Deadline column + database sweep worker. Simple, crash-safe, multi-instance safe.</td></tr>
+                <tr><td>Runtime and deployment</td><td>Dart VM, Serverpod runner, our own Docker/CI setup.</td><td>Static binary, tiny container, fast start, standard reverse proxy + managed Postgres.</td></tr>
+                <tr><td>Concurrency model</td><td>Async Dart plus database row locks.</td><td>Goroutines plus the same database row locks. Locking, not the runtime, keeps games fair.</td></tr>
+                <tr><td>Lock-in</td><td>Protocol, client generation, auth module, Insights.</td><td>HTTP, WebSocket, PostgreSQL and standard Go libraries.</td></tr>
+                <tr><td>Migration effort</td><td>Already working and tested.</td><td>Medium: roughly 3–5 focused weeks total for one Go + Flutter developer, including backend parity, Flutter client swap and hardening.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout warn">
+            <strong>Project-rule gate.</strong> This repository's <code>gwarere/AGENTS.md</code>
+            currently says: <em>“Always build the app's backend with Serverpod.”</em>
+            Adopting Go is therefore an explicit architecture change. It requires
+            updating <code>AGENTS.md</code>, the root <code>architecture.md</code>,
+            the deployment workflow and contributor docs. This guide is a proposal
+            and does not change the running backend by itself.
+          </div>
+
+          <div class="callout">
+            <strong>Best cutover moment: before launch.</strong> The current rooms are
+            ephemeral and anonymous accounts hold no valuable history. The cheapest
+            and safest migration is a clean cutover with no active rooms: install
+            the Go backend on a fresh database, release the app with the new client,
+            and let old anonymous tokens expire into a fresh anonymous sign-in. Local
+            onboarding name, character and progress remain in SharedPreferences.
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="requirements" class="card">
+          <h2><span class="num">2</span>Requirements</h2>
+          <p class="lead">
+            The Go backend is at parity only when every requirement below is met and
+            covered by tests. The IDs are useful as a traceability checklist during
+            the migration.
+          </p>
+
+          <h3 id="functional">Functional requirements</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Requirement</th><th>Acceptance detail</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>F1</strong></td>
+                  <td>Anonymous identity and session</td>
+                  <td>Anyone can create an anonymous account with no credentials. The client stores credentials safely and restores the same user ID on later launches. Access tokens are short-lived; refresh rotates. No email, password, social login or account merge in this release.</td>
+                </tr>
+                <tr>
+                  <td><strong>F2</strong></td>
+                  <td>Create room</td>
+                  <td>Signed-in player sends name, game id, duplicate-point setting and character. Server validates all four, creates the room with a unique 4-letter code and adds the caller as host. Returns <code>roomId</code> and <code>code</code>. A code collision is retried up to 12 times; any other database error fails immediately.</td>
+                </tr>
+                <tr>
+                  <td><strong>F3</strong></td>
+                  <td>Join or rejoin room</td>
+                  <td>Code is normalized by removing whitespace and uppercasing. Rejoining a room you are already in is idempotent; a changed name or character updates the player and yields a new version. A new player may only join while the room is in <code>lobby</code>; otherwise return <code>alreadyStarted</code>. Unknown or malformed codes count as a failed attempt.</td>
+                </tr>
+                <tr>
+                  <td><strong>F4</strong></td>
+                  <td>Live room view</td>
+                  <td>Only members may watch. First message is the current <code>RoomView</code>; every later state change produces a fresh view. Views are built per viewer. When the room is deleted or the viewer is no longer a member, the stream closes with a clear application close code.</td>
+                </tr>
+                <tr>
+                  <td><strong>F5</strong></td>
+                  <td>Leave room</td>
+                  <td>Non-host leave removes only that player. Host leave deletes the room, all its players and all its rounds so every other member's stream ends. If the last member leaves, the room is deleted too.</td>
+                </tr>
+                <tr>
+                  <td><strong>F6</strong></td>
+                  <td>Start game</td>
+                  <td>Host only, from <code>lobby</code>. Requires the game engine's minimum players (2 for NPAT). Creates round 1, sets room <code>playing</code>, bumps version and sets the first deadline.</td>
+                </tr>
+                <tr>
+                  <td><strong>F7</strong></td>
+                  <td>Apply player action</td>
+                  <td>Members only while <code>playing</code>. Actions are a typed JSON envelope: <code>submitAnswers</code>, <code>voteAnswer</code>, <code>finishReview</code>. Engine validates rules. A no-op (same resulting state) neither bumps version nor broadcasts.</td>
+                </tr>
+                <tr>
+                  <td><strong>F8</strong></td>
+                  <td>Next round</td>
+                  <td>Host only, after a round reaches <code>results</code> and before the game is over. Draws an unused letter, creates the next round, sets its deadline and bumps version. Rejected after round 5 results.</td>
+                </tr>
+                <tr>
+                  <td><strong>F9</strong></td>
+                  <td>NPAT rules</td>
+                  <td>5 rounds, 4 categories, 90 s answering and 60 s review; one unused letter per round from A–Z; answers trimmed, internal whitespace collapsed, case-insensitive first letter checked, max 40 runes; blank allowed; 2+ players required. See the rules summary below.</td>
+                </tr>
+                <tr>
+                  <td><strong>F10</strong></td>
+                  <td>Privacy and per-player views</td>
+                  <td>During <code>answering</code>, no player sees another player's answers and nobody sees anyone's answers on the board; a player sees only their own <code>ownAnswers</code> and who has submitted. During <code>review</code> and <code>results</code>, everyone sees the board and their own votes. No payload may leak another player's draft answers.</td>
+                </tr>
+                <tr>
+                  <td><strong>F11</strong></td>
+                  <td>Guarded deadlines</td>
+                  <td>Each phase with a duration stores an absolute deadline. Timeout handling only advances if the room is still <code>playing</code>, the latest round still has the expected number, and the engine still reports the expected phase. Late, duplicate or stale timers are no-ops.</td>
+                </tr>
+                <tr>
+                  <td><strong>F12</strong></td>
+                  <td>Scoring and game completion</td>
+                  <td>Round points are computed once on entering <code>results</code> and added once to persistent player scores. On round 5 results, room status becomes <code>finished</code>. Unique answer = 10; shared answer = <code>duplicatePoints</code> (5, 0 or −5); rejected or blank = 0. Rejected answers are excluded from duplicate groups.</td>
+                </tr>
+                <tr>
+                  <td><strong>F13</strong></td>
+                  <td>Stable player-facing errors</td>
+                  <td>Return machine-readable codes and readable messages the app can show directly: <code>invalidInput</code>, <code>roomNotFound</code>, <code>notMember</code>, <code>alreadyStarted</code>, <code>rateLimited</code>, <code>notAllowed</code>.</td>
+                </tr>
+                <tr>
+                  <td><strong>F14</strong></td>
+                  <td>Extensible game registry</td>
+                  <td>Games register by id. Adding a new online game requires a new engine and view/action types, not a new table. Room code, state persistence, scoring and timers stay generic.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>NPAT rules in one place</h3>
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Input and phases</h4>
+              <ul>
+                <li>Name normalization: trim, collapse whitespace; 1–20 Unicode runes.</li>
+                <li>Game id: trimmed lowercase, <code>[a-z0-9_-]{1,32}</code>.</li>
+                <li>Room code alphabet: <code>ABCDEFGHJKLMNPQRSTUVWXYZ</code> (no I or O), length 4.</li>
+                <li>Characters: <code>tomiwa, ada, kofi, leila, zoe, marcus, baba, imani, andre, simone, idris</code>.</li>
+                <li>Duplicate points: exactly 5, 0 or −5.</li>
+                <li>Submit order is first-submit order; resubmitting updates answers but keeps the same position.</li>
+                <li>Everyone submitting moves the round straight to <code>review</code>, discarding the answering deadline. Everyone finishing review moves straight to <code>results</code>.</li>
+                <li>Timing out <code>answering</code> moves to <code>review</code>; timing out <code>review</code> moves to <code>results</code>; <code>results</code> has no deadline.</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h4>Review and scoring</h4>
+              <ul>
+                <li>Authors cannot vote on their own answers; finished reviewers cannot vote further; votes can change until <code>finishReview</code>.</li>
+                <li>Reject threshold = <code>floor((players − 1) / 2) + 1</code>. With 2 players that is 1 vote; with 3 players, 2 votes.</li>
+                <li>Only non-blank answers survive to scoring if rejection votes are below the threshold.</li>
+                <li>Duplicate comparison is trimmed, whitespace-collapsed and lowercased, per category.</li>
+                <li>Blank or rejected answers score 0 and are excluded from duplicate groups; a rejected answer does not make another player's answer “shared”.</li>
+                <li><code>roundPoints</code> is empty before <code>results</code> and filled once results are reached.</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 id="nonfunctional">Non-functional requirements</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Area</th><th>Requirement</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>N1</strong></td><td>Authority and security</td><td>The user id always comes from the verified access token, never a request body or query parameter. Host/member checks live in the service, not only the handler. All input is length-limited and validated. Parameterized SQL only. TLS terminates at the proxy or server. Secrets come from the environment or secret manager.</td></tr>
+                <tr><td><strong>N2</strong></td><td>Concurrency correctness</td><td>Every room mutation locks the <code>rooms</code> row <code>FOR UPDATE</code> inside one transaction before reading players, rounds or engine state. Two simultaneous actions, or an action racing a timeout, must serialize with no lost updates and no double-awarded points.</td></tr>
+                <tr><td><strong>N3</strong></td><td>Consistency model</td><td>PostgreSQL is the only source of truth. Notifications are wake-ups, not data. A missed notification must not lose state: the next snapshot, periodic resync or reconnect shows the latest committed version. <code>RoomView.version</code> increases by exactly one per effective change.</td></tr>
+                <tr><td><strong>N4</strong></td><td>Restart and scale</td><td>No game-critical state lives only in process memory. API and WebSocket servers are stateless; restarting any instance loses no timer, room or score. Multiple instances may serve the same room concurrently: database locking handles writes, <code>LISTEN/NOTIFY</code> fans out to whichever instance holds each watcher.</td></tr>
+                <tr><td><strong>N5</strong></td><td>Rate limiting</td><td>Failed joins are limited to 10 per user per minute; a successful join clears that user's failures. Anonymous sign-in is rate-limited per IP at the edge or middleware. When running multiple instances, join limits use a shared store rather than process memory.</td></tr>
+                <tr><td><strong>N6</strong></td><td>Performance baseline</td><td>Target for the first release on one small instance (1–2 vCPU): 500 concurrent WebSocket watchers, 100 rooms and p95 action-to-view delivery under 300 ms at that load. Validate with a load test before launch; these are budgets, not promises.</td></tr>
+                <tr><td><strong>N7</strong></td><td>Observability</td><td>Structured JSON logs with request id, user id hash, room id and error code. <code>/healthz</code> (process alive) and <code>/readyz</code> (database reachable, migrations applied, listener connected). Metrics for connections, active rooms, action latency and errors. No tokens, answers or secrets in logs.</td></tr>
+                <tr><td><strong>N8</strong></td><td>Operability</td><td>One static binary and a multi-stage container image. Graceful shutdown stops accepting, sends WebSocket restart close frames, drains in-flight requests and closes the DB pool. Schema migrations are versioned and idempotent to apply. Config is environment-driven.</td></tr>
+                <tr><td><strong>N9</strong></td><td>Testability</td><td>Game engines are pure and unit-tested with fixed randomness. Service tests run against real PostgreSQL and cover concurrent actions, stale deadlines and host-leave cascades. HTTP and WebSocket tests exercise auth, views, close codes and reconnect. <code>go test -race ./...</code> is green in CI.</td></tr>
+                <tr><td><strong>N10</strong></td><td>Payload safety</td><td>Request bodies capped (64 KB is ample; the old cap was 512 KB). Reject unknown JSON fields in actions and auth requests. WebSocket read limit small. One writer goroutine per connection with write deadlines and server pings.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Constraints and out of scope</h3>
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Hard constraints</h4>
+              <ul>
+                <li>Flutter UI and accessibility work must not regress; existing widget tests remain the safety net.</li>
+                <li>The Flutter client cannot keep consuming the generated Serverpod client. Plan for the client package rewrite.</li>
+                <li>No live-room migration is required if cutover is done with no active rooms; otherwise drain rooms at cutover.</li>
+                <li>First release is still anonymous-only and single-region.</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h4>Out of scope for v1</h4>
+              <ul>
+                <li>Public accounts, profiles, email/password, social login, account recovery or cross-device identity merge.</li>
+                <li>Matchmaking, chat, friend lists, spectator mode, server reactions, awards or wardrobe.</li>
+                <li>Prompt-card games remain offline on one phone.</li>
+                <li>Redis is optional and not needed for the first deployment; add it only if shared rate limiting or pub/sub becomes a bottleneck.</li>
+                <li>Serverpod wire-protocol compatibility.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="architecture" class="card">
+          <h2><span class="num">3</span>Architecture design</h2>
+          <p class="lead">
+            One Go binary serves REST, WebSocket watchers and the deadline worker.
+            PostgreSQL holds all durable state and wakes every instance when a room
+            changes. The design is correct on one server and scales horizontally
+            without changing the game rules.
+          </p>
+
+          <h3 id="system-shape">System shape</h3>
+          <div class="diagram-wrap">
+            <p class="caption">Target system overview</p>
+            <pre class="mermaid">
+flowchart TB
+  subgraph Phone["Flutter app"]
+    direction LR
+    UI["Screens and widgets"] --> Blocs["SessionCubit · RoomBloc · NpatBloc"] --> Repo["SessionRepository · RoomRepository"] --> Client["gwarere_client<br/>HTTP JSON + WebSocket"]
+  end
+
+  subgraph Server["Go server — one binary, N instances"]
+    direction TB
+    HTTP["chi router and middleware<br/>auth · CORS · limits · request ID"]
+    REST["REST handlers<br/>/v1/auth · /v1/rooms"]
+    WS["WebSocket watcher<br/>/v1/rooms/{roomId}/watch"]
+    Auth["Auth service<br/>anonymous · JWT · refresh rotation"]
+    Rooms["RoomService<br/>transactions · locks · versions · views"]
+    Hub["Realtime hub<br/>local subscribers per room"]
+    Worker["Deadline worker<br/>due rounds every 250 ms"]
+    Engines["GameRegistry · NpatEngine<br/>pure rules"]
+    Store["Store · pgx + sqlc"]
+    HTTP --> REST
+    HTTP --> WS
+    REST --> Auth
+    REST --> Rooms
+    WS --> Hub
+    Hub --> Rooms
+    Worker --> Rooms
+    Rooms --> Engines
+    Auth --> Store
+    Rooms --> Store
+    Store -. "LISTEN room_updates" .-> Hub
+  end
+
+  PG[("PostgreSQL<br/>users · refresh_tokens<br/>rooms · players · rounds")]
+  Client -->|"HTTPS JSON"| HTTP
+  Client <-->|"WSS RoomView frames"| WS
+  Store --> PG
+            </pre>
+          </div>
+
+          <div class="grid three">
+            <div class="mini-card">
+              <h4>Transport</h4>
+              <p>
+                <code>net/http</code> with <code>chi</code> for the router and
+                middleware. JSON REST for commands and queries; one read-only
+                WebSocket stream per room membership. No Serverpod protocol
+                emulation.
+              </p>
+            </div>
+            <div class="mini-card">
+              <h4>Truth and wake-ups</h4>
+              <p>
+                The <code>RoomService</code> changes rooms only through a
+                transaction that locks the room row. After commit, a
+                <code>pg_notify</code> tells every instance to rebuild views.
+                Notifications carry no game data.
+              </p>
+            </div>
+            <div class="mini-card">
+              <h4>Time</h4>
+              <p>
+                A deadline is a <code>timestamptz</code> column on the current
+                round, not an in-memory timer. A ticker queries due rounds and
+                calls the same guarded timeout path from any instance.
+              </p>
+            </div>
+          </div>
+
+          <h3 id="write-path">Write path: every action follows one route</h3>
+          <div class="diagram-wrap">
+            <p class="caption">Action request lifecycle</p>
+            <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant App as Flutter RoomRepository
+  participant API as Go handler
+  participant Svc as RoomService
+  participant DB as PostgreSQL
+  participant L as Listener and local hub
+  participant W as Room watchers
+
+  App->>API: POST /v1/rooms/{id}/actions + Bearer token
+  API->>API: Verify JWT, limit body, decode JSON
+  API->>Svc: Act(userID, roomID, action)
+  Svc->>DB: BEGIN
+  Svc->>DB: SELECT room FOR UPDATE
+  Svc->>DB: Load player membership and latest round
+  Svc->>Svc: engine.Apply(state, userID, action)
+  alt Rule rejected
+    Svc->>DB: ROLLBACK
+    Svc-->>API: RuleError
+    API-->>App: 4xx error envelope
+  else Same state — no-op
+    Svc->>DB: COMMIT without version bump
+    API-->>App: 204 No Content
+  else State changed
+    Svc->>DB: Update round, award points if phase changed
+    Svc->>DB: Update room status and version = version + 1
+    Svc->>DB: SELECT pg_notify('room_updates', payload)
+    Svc->>DB: COMMIT
+    Svc-->>API: OK
+    API-->>App: 204 No Content
+    DB-->>L: NOTIFY delivered after commit
+    L->>Svc: ViewFor(roomID, each local watcher)
+    Svc->>DB: Read latest room, players, round
+    Svc-->>W: Personalized RoomView frame
+  end
+            </pre>
+          </div>
+
+          <ol>
+            <li><strong>Authenticate first.</strong> Verify the bearer token — or the short-lived WebSocket ticket for browser sockets — and take <code>sub</code> as the user id. Never accept a user id from the request.</li>
+            <li><strong>Validate the envelope.</strong> Decode with unknown-field rejection, enforce size limits, and reject malformed actions before touching the database.</li>
+            <li><strong>Open one transaction.</strong> Lock the room row with <code>SELECT ... FOR UPDATE</code>. Then read membership, room status and the latest round. A second concurrent mutation waits on this lock and sees the committed result.</li>
+            <li><strong>Run the pure engine.</strong> Engines receive decoded state, user id, action and a randomness function. They never import SQL, HTTP or time.</li>
+            <li><strong>No-op means no broadcast.</strong> If the encoded new state equals the old state, commit without bumping <code>version</code> or notifying.</li>
+            <li><strong>Persist one effective change.</strong> Update the round state, clear or set its deadline, award points only on a transition into <code>results</code>, update room status and bump <code>version</code> by exactly one.</li>
+            <li><strong>Notify inside the transaction.</strong> <code>SELECT pg_notify('room_updates', json_build_object('roomId', $1, 'version', $2)::text)</code> is delivered by PostgreSQL only if the transaction commits.</li>
+            <li><strong>Return, then let watchers read.</strong> The action response is small (usually <code>204</code>). Watchers load fresh committed state; the action path never builds views or writes to sockets.</li>
+          </ol>
+
+          <div class="callout">
+            <strong>Why this stays correct:</strong> the room row is the single
+            serialization point per room. Different rooms never block each other.
+            Actions and timeout handling lock in the same order (room first, then
+            child rows), so deadlocks between them are avoided.
+          </div>
+
+          <h3 id="realtime">Realtime and reconnects</h3>
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Per-instance hub</h4>
+              <ul>
+                <li>One dedicated PostgreSQL connection per server runs <code>LISTEN room_updates</code>. It is not taken from <code>pgxpool</code>.</li>
+                <li>The hub keeps <code>roomID → local subscribers</code>. Each subscriber has a buffered “wake” channel of size 1; repeated notifications coalesce because every wake rebuilds the latest snapshot.</li>
+                <li>When notified, build <code>viewFor(roomID, userID)</code> per local subscriber. The query is scoped to one user's view; never send one generic payload to the whole room.</li>
+                <li>If the listener reconnects, treat it as a possible missed batch: trigger a refresh of every locally watched room.</li>
+                <li>A 10-second resync ticker per connection rebuilds only when the stored version differs from the last sent version, covering any missed notification without a visible update.</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h4>Connection discipline</h4>
+              <ul>
+                <li>Authenticate and check membership <em>before</em> upgrading. Return ordinary HTTP errors for rejected handshakes.</li>
+                <li>First frame after accept is always the current <code>RoomView</code> — that is the whole reconnect protocol.</li>
+                <li>Each connection has one writer goroutine. Reads run in a separate loop only to observe close and enforce the read limit.</li>
+                <li>Server pings every 25 s; write deadline 5 s; pong/read idle deadline 60 s. A slow or dead client is closed and reconnects.</li>
+                <li>Client frames are unnecessary: the stream is server-push only. Protocol ping/pong handles liveness.</li>
+                <li>On room deletion or membership removal, close with <code>4403</code> or <code>4404</code> so the client stops rather than reconnect-loops.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>WebSocket close code</th><th>Meaning</th><th>Client behavior</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>1000</code></td><td>Normal close, e.g. the user is leaving and stopped the watch first.</td><td>Do not reconnect; leave flow continues.</td></tr>
+                <tr><td><code>1012</code></td><td>Server restart or deploy.</td><td>Reconnect with backoff; first frame is a fresh snapshot.</td></tr>
+                <tr><td><code>1013</code></td><td>Slow client or temporary overload; try again later.</td><td>Reconnect with backoff.</td></tr>
+                <tr><td><code>4401</code></td><td>Access token expired or invalid at handshake/reconnect.</td><td>Refresh the token once, then reconnect; if refresh fails, surface sign-in failure.</td></tr>
+                <tr><td><code>4403</code></td><td>Caller is no longer a member (e.g. host closed the room).</td><td><code>RoomClosed</code>: stop watching and send the player home with a message.</td></tr>
+                <tr><td><code>4404</code></td><td>Room no longer exists.</td><td><code>RoomClosed</code>: stop watching and send the player home.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>
+            Reconnect logic stays in <code>RoomBloc</code> as it is today: 1 s
+            doubling to 16 s, stay on the last view, resume when a new snapshot
+            arrives. The Dart WebSocket client maps close codes to a typed
+            <code>RoomStreamClosed</code> reason so the bloc can distinguish
+            “retry” from “stop”. The first snapshot makes every reconnect safe.
+          </p>
+
+          <h3 id="timers">Deadlines and timers</h3>
+          <div class="diagram-wrap">
+            <p class="caption">Deadline worker and guarded timeout</p>
+            <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant Tick as Deadline worker
+  participant DB as PostgreSQL
+  participant Svc as RoomService
+  participant Eng as Game engine
+  participant Hub as Local hub and WebSocket
+
+  loop Every 250 ms
+    Tick->>DB: Select playing rooms whose latest round deadline is due
+    DB-->>Tick: roomID, roundNumber, phase
+    Tick->>Svc: HandleDeadline(roomID, roundNumber, phase)
+    Svc->>DB: BEGIN, then SELECT room FOR UPDATE
+    Svc->>DB: Load latest round
+    alt Room not playing, round changed, or phase changed
+      Svc->>DB: COMMIT with no change
+    else Expected round and phase still current
+      Svc->>Eng: OnTimeout(state)
+      Eng-->>Svc: next state
+      Svc->>DB: Save state and new deadline or null
+      Svc->>DB: Award points if phase changed, bump version + 1, NOTIFY
+      Svc->>DB: COMMIT
+      DB-->>Hub: NOTIFY after commit
+      Hub->>Hub: Refresh local watchers
+    end
+  end
+            </pre>
+          </div>
+
+          <ul>
+            <li><strong>Deadline source of truth:</strong> when a round is created or a phase starts, store <code>deadline = now() + phaseDuration</code>; when a new phase has no duration (<code>results</code>), store <code>NULL</code>. Clear the old round's deadline when moving on.</li>
+            <li><strong>Single due query:</strong> select the latest round per playing room with a non-null deadline at or before now, limit 50, ordered by deadline. Partial index on <code>rounds(deadline)</code> keeps it cheap.</li>
+            <li><strong>Multi-instance safety:</strong> every instance may run the worker. The first one to lock the room advances the round; the others fail the round/phase guard and no-op. No leader election is needed.</li>
+            <li><strong>Restart safety:</strong> timers live in the table. After a crash, the next tick finds overdue rounds and advances them; no question is stuck forever.</li>
+            <li><strong>Action-first races:</strong> if all players submit just before the deadline, the action advances the phase and replaces the deadline; the later timeout sees a phase mismatch and does nothing.</li>
+          </ul>
+
+          <h3 id="auth">Authentication and sessions</h3>
+          <p>
+            Identity remains anonymous and device-local, matching the current app:
+            first launch creates an account, later launches restore it. The server
+            owns the token lifecycle; the Flutter app only stores the refresh
+            credential and keeps the access token in memory.
+          </p>
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Tokens</h4>
+              <ul>
+                <li><strong>Access token:</strong> JWT signed with Ed25519 (EdDSA), 15-minute lifetime, claims <code>sub</code> (user UUID), <code>iss</code>, <code>aud</code>, <code>iat</code>, <code>exp</code>, <code>jti</code>; key id in header for rotation.</li>
+                <li><strong>Refresh token:</strong> 32 random bytes, base64url, 30-day sliding lifetime. Only its SHA-256 hash is stored. Each refresh rotates the token and revokes the old one.</li>
+                <li><strong>Reuse detection:</strong> tokens belong to a family. Presenting an already-rotated token revokes the whole family and returns <code>401</code>.</li>
+                <li><strong>Anonymous sign-up:</strong> rate-limit by IP (for example 20 per hour) so the users table cannot be filled cheaply. No credentials exist to steal or reset.</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h4>Storage and transport</h4>
+              <ul>
+                <li><strong>Mobile/desktop:</strong> access token in memory; refresh token in OS secure storage via <code>flutter_secure_storage</code>. Send <code>Authorization: Bearer …</code>.</li>
+                <li><strong>Flutter web:</strong> refresh token in an <code>HttpOnly; Secure; SameSite=Lax</code> cookie scoped to <code>/v1/auth</code>; access token stays in JS memory. CORS allows only configured origins with credentials. Never put refresh tokens in web storage.</li>
+                <li><strong>WebSocket auth:</strong> native clients send the bearer header. Flutter web cannot set headers on <code>WebSocket</code>, so it first calls <code>POST /v1/realtime/ticket</code> and passes a 30-second, room-scoped signed ticket on the watch URL. Never put the access or refresh token in a URL; redact query strings in access logs.</li>
+                <li><strong>Single-flight refresh:</strong> the Dart client deduplicates concurrent 401 refreshes and retries each request once.</li>
+                <li><strong>Logout (optional in v1):</strong> revoke the current refresh token and clear the cookie.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout mauve">
+            <strong>No passwords, no Argon2/bcrypt.</strong> This release has no
+            password login. Add a password hash package only when real accounts are
+            added. Keep JWT verification strict: check algorithm, issuer, audience
+            and expiry; reject <code>none</code> and algorithm confusion.
+          </div>
+
+          <h3 id="data-model">Data model</h3>
+          <p>
+            Domain IDs keep the current shape: integer room/player/round ids and
+            string user ids. User ids are UUIDv7 generated by the auth service.
+            Everything is snake_case in SQL and camelCase on the JSON wire.
+          </p>
+          <pre><code>CREATE TABLE users (
+    id            uuid PRIMARY KEY,              -- UUIDv7, generated by auth service
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    last_seen_at  timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE refresh_tokens (
+    id              uuid PRIMARY KEY,
+    user_id         uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    family_id       uuid NOT NULL,
+    token_hash      bytea NOT NULL UNIQUE,       -- SHA-256 of raw token
+    expires_at      timestamptz NOT NULL,
+    revoked_at      timestamptz,
+    replaced_by_id  uuid REFERENCES refresh_tokens(id),
+    created_at      timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX refresh_tokens_user_idx ON refresh_tokens (user_id);
+
+CREATE TABLE rooms (
+    id                bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code              text NOT NULL UNIQUE CHECK (char_length(code) = 4),
+    host_id           uuid NOT NULL REFERENCES users(id),
+    status            text NOT NULL CHECK (status IN ('lobby', 'playing', 'finished')),
+    game_id           text NOT NULL,
+    duplicate_points  integer NOT NULL CHECK (duplicate_points IN (5, 0, -5)),
+    version           bigint NOT NULL DEFAULT 0,
+    created_at        timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE players (
+    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    room_id     bigint NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    user_id     uuid NOT NULL REFERENCES users(id),
+    name        text NOT NULL,
+    character   text NOT NULL DEFAULT 'ada',
+    score       integer NOT NULL DEFAULT 0,
+    UNIQUE (room_id, user_id)
+);
+
+CREATE TABLE rounds (
+    id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    room_id     bigint NOT NULL REFERENCES rooms(id) ON DELETE CASCADE,
+    number      integer NOT NULL,
+    state       jsonb NOT NULL,                  -- encoded game state, e.g. NpatState
+    deadline    timestamptz,
+    UNIQUE (room_id, number)
+);
+CREATE INDEX rounds_due_idx ON rounds (deadline) WHERE deadline IS NOT NULL;</code></pre>
+
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Why these choices</h4>
+              <ul>
+                <li><code>ON DELETE CASCADE</code> makes host/last-player room deletion one statement and guarantees no orphan rounds or players.</li>
+                <li><code>rounds.state</code> as <code>jsonb</code> keeps new games table-free, just like <code>Round.stateJson</code> today. No SQL query reads inside it.</li>
+                <li><code>UNIQUE (room_id, user_id)</code> makes idempotent rejoin enforceable in the database.</li>
+                <li><code>UNIQUE (room_id, number)</code> stops duplicate round rows even under a race.</li>
+                <li><code>UNIQUE (code)</code> is the collision signal for the 12-attempt create loop. Detect SQLSTATE <code>23505</code> and constraint <code>rooms_code_key</code>; retry only that.</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h4>Data lifecycle</h4>
+              <ul>
+                <li>Active game state is only what the latest round plus room/players need. Finished rooms can be deleted on a schedule.</li>
+                <li>Suggested janitor: delete <code>lobby</code> rooms idle over 24 h, <code>finished</code> rooms over 24 h, and refresh tokens expired over 30 days. Make windows configurable.</li>
+                <li>Anonymous users with no rooms/tokens can be pruned after 90 days.</li>
+                <li>No ETL is needed for a pre-launch cutover. If a live migration is ever required, reuse the Serverpod user UUIDs and drain active rooms first.</li>
+                <li>The old Serverpod auth and infrastructure tables are not ported.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="api" class="card">
+          <h2><span class="num">4</span>API contract</h2>
+          <p class="lead">
+            One versioned JSON API under <code>/v1</code>, one WebSocket stream per
+            joined room, camelCase fields matching the current Flutter models.
+            Define this in <code>api/openapi.yaml</code> (OpenAPI 3.1) and treat it
+            as the contract between the Go server and Dart client.
+          </p>
+
+          <h3>REST endpoints</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Method and path</th><th>Auth</th><th>Request</th><th>Success response</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>POST /v1/auth/anonymous</code></td><td>Public (IP rate-limited)</td><td><code>{}</code>; header <code>X-Client-Platform: web</code> switches refresh to cookie mode</td><td><code>201</code> <code>{ user: { id }, accessToken, expiresIn }</code>. Native also gets <code>refreshToken</code>; web gets refresh in an HttpOnly cookie.</td></tr>
+                <tr><td><code>POST /v1/auth/refresh</code></td><td>Refresh token (cookie on web, body on native)</td><td>Native: <code>{ refreshToken }</code></td><td><code>200</code> same token payload as sign-in, with a rotated refresh token. Reuse of an old token revokes the family.</td></tr>
+                <tr><td><code>POST /v1/auth/logout</code></td><td>Refresh token</td><td>Same as refresh</td><td><code>204</code>; revokes current refresh token and clears web cookie.</td></tr>
+                <tr><td><code>POST /v1/realtime/ticket</code></td><td>Bearer</td><td><code>{ roomId }</code></td><td><code>200</code> <code>{ ticket, expiresIn: 30 }</code>. Short-lived JWS scoped to this user and room; used by web/native WebSocket handshakes when headers are unavailable.</td></tr>
+                <tr><td><code>POST /v1/rooms</code></td><td>Bearer</td><td><code>{ name, gameId, duplicatePoints, character }</code></td><td><code>201</code> <code>{ roomId, code }</code></td></tr>
+                <tr><td><code>POST /v1/rooms/join</code></td><td>Bearer</td><td><code>{ code, name, character }</code></td><td><code>200</code> <code>{ roomId }</code>. Rejoin with unchanged identity is a no-op.</td></tr>
+                <tr><td><code>GET /v1/rooms/{roomId}/watch</code></td><td>Bearer header (native), or room ticket (browser)</td><td>WebSocket upgrade. Browser clients pass <code>?ticket=…</code> instead of a bearer header.</td><td><code>101 Switching Protocols</code>; text frames of <code>RoomView</code>.</td></tr>
+                <tr><td><code>POST /v1/rooms/{roomId}/leave</code></td><td>Bearer</td><td>No body</td><td><code>204</code>. Host or last member deletes the room; others receive close <code>4403</code>/<code>4404</code>.</td></tr>
+                <tr><td><code>POST /v1/rooms/{roomId}/start</code></td><td>Bearer, host</td><td>No body</td><td><code>204</code>; round 1 starts.</td></tr>
+                <tr><td><code>POST /v1/rooms/{roomId}/actions</code></td><td>Bearer, member</td><td>Action envelope (below)</td><td><code>204</code> when accepted or no-op; <code>4xx</code> with error envelope when rejected.</td></tr>
+                <tr><td><code>POST /v1/rooms/{roomId}/next-round</code></td><td>Bearer, host</td><td>No body</td><td><code>204</code>; next round created and deadline set.</td></tr>
+                <tr><td><code>GET /healthz</code>, <code>GET /readyz</code></td><td>Public, ops network preferred</td><td>None</td><td><code>200</code> plain/JSON status; readiness fails if DB, migration check or listener is unhealthy.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout">
+            <strong>Why <code>POST /v1/realtime/ticket</code> exists:</strong> browser
+            <code>WebSocket</code> cannot attach an <code>Authorization</code> header.
+            A 30-second, room-scoped ticket keeps the long-lived session credential
+            out of URLs and works across multiple server instances because it is
+            verified statelessly. Logs must redact query strings.
+          </div>
+
+          <h3>Actions and views</h3>
+          <p>
+            Keep the same field names as today's Dart models so the port is mostly
+            mechanical. Replace Serverpod's <code>__className__</code> discriminator
+            with an explicit <code>type</code> field. Actions are validated against
+            the current phase by the engine, not just by the JSON shape.
+          </p>
+          <pre><code>// POST /v1/rooms/{roomId}/actions — one of these bodies
+{ "type": "submitAnswers", "name": "Ada", "place": "Accra", "animal": "Ant", "thing": "Anchor" }
+{ "type": "voteAnswer", "authorId": "0193f0c2-...", "category": "animal", "reject": true }
+{ "type": "finishReview" }
+
+// RoomView sent as the first and every subsequent WebSocket frame
+{
+  "roomId": 42,
+  "code": "KQMX",
+  "status": "playing",
+  "hostId": "0193f0c2-...",
+  "gameId": "npat",
+  "duplicatePoints": 5,
+  "players": [
+    { "userId": "0193f0c2-...", "name": "Ada", "character": "ada", "score": 10, "isHost": true }
+  ],
+  "phase": "answering",
+  "roundNumber": 1,
+  "secondsLeft": 87,
+  "gameView": {
+    "type": "npat",
+    "roundNumber": 1,
+    "totalRounds": 5,
+    "letter": "A",
+    "phase": "answering",
+    "answers": [],
+    "donePlayerIds": [],
+    "ownAnswers": null,
+    "roundPoints": {},
+    "votesToReject": 1
+  },
+  "version": 7
+}</code></pre>
+
+          <ul>
+            <li><code>status</code>, <code>phase</code>, <code>type</code>, <code>category</code> and answer status are lowercase strings serialized by name, matching the current enums.</li>
+            <li><code>secondsLeft</code> is computed by the server as <code>ceil(deadline − now)</code>, clamped to 0; null in the lobby, during results or when no deadline exists.</li>
+            <li><code>gameView</code> is null in the lobby. NPAT populates it once a round exists. Its <code>answers</code> array is empty during <code>answering</code> and includes all players' answers (including blanks) during <code>review</code> and <code>results</code>.</li>
+            <li><code>ownAnswers</code> is present only while <code>answering</code> if the reader has submitted.</li>
+            <li>Timestamps are not used by the app for countdowns. JSON dates, where present, are RFC 3339 UTC strings.</li>
+            <li>Unknown fields in requests are rejected with <code>400 invalidInput</code>. Responses never include draft answers of other players.</li>
+          </ul>
+
+          <h3>Errors</h3>
+          <p>
+            Every non-2xx response uses one envelope. The Flutter client maps the
+            code to <code>RoomRejected</code> and shows <code>message</code> as-is;
+            unexpected failures become the existing “could not reach the server”
+            copy.
+          </p>
+          <pre><code>{ "error": { "code": "roomNotFound", "message": "No room has this code. Check it and try again.", "requestId": "req_01J..." } }</code></pre>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Code</th><th>HTTP status</th><th>When</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>invalidInput</code></td><td>400</td><td>Malformed JSON, unknown field, bad name/code/character/game/setting, rule violation from an engine.</td></tr>
+                <tr><td><code>unauthenticated</code></td><td>401</td><td>Missing, expired or invalid access token or refresh token; refresh-token reuse.</td></tr>
+                <tr><td><code>notMember</code></td><td>403</td><td>Caller is authenticated but not in the room.</td></tr>
+                <tr><td><code>notAllowed</code></td><td>403</td><td>Host-only action by a non-host; action while lobby/finished (except cases mapped below); game already over.</td></tr>
+                <tr><td><code>roomNotFound</code></td><td>404</td><td>No room for the id or code.</td></tr>
+                <tr><td><code>alreadyStarted</code></td><td>409</td><td>New player tries to join a room that is no longer in <code>lobby</code>.</td></tr>
+                <tr><td><code>rateLimited</code></td><td>429 + <code>Retry-After</code></td><td>More than 10 failed joins per user per minute, or anonymous sign-in limit reached.</td></tr>
+                <tr><td><code>internal</code></td><td>500</td><td>Unexpected server/database failure. Log the cause with request id; return a generic readable message and never leak SQL or stack traces.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>WebSocket protocol</h3>
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Handshake and frames</h4>
+              <ul>
+                <li>Endpoint: <code>wss://host/v1/rooms/{roomId}/watch</code>.</li>
+                <li>Auth before upgrade: <code>Authorization: Bearer …</code> on native, or <code>?ticket=…</code> from the ticket endpoint on web. Check membership before accepting.</li>
+                <li>Every frame is one complete UTF-8 JSON <code>RoomView</code>, never a diff. No application frames are expected from the client; sending one is a protocol violation (<code>1008</code>).</li>
+                <li>The client ignores frames whose <code>version</code> is less than or equal to the last applied version.</li>
+                <li>Handshake failures use the normal HTTP error envelope: <code>401</code>, <code>403</code>, <code>404</code>.</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h4>Reconnect contract</h4>
+              <ul>
+                <li>First frame is always a snapshot, so reconnect needs no cursor or replay endpoint.</li>
+                <li>On any network close, the client reconnects with backoff 1 → 2 → 4 → 8 → 16 s and keeps the last view on screen.</li>
+                <li><code>4403</code> and <code>4404</code> stop the watch and transition to <code>RoomClosed</code>.</li>
+                <li><code>4401</code> refreshes once before reconnecting. <code>1012</code>/<code>1013</code>/network errors reconnect.</li>
+                <li>A <code>RoomView</code> snapshot is authoritative even if it skips versions while offline; UI never depends on receiving every intermediate version.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="packages" class="card">
+          <h2><span class="num">5</span>Packages and project layout</h2>
+          <p class="lead">
+            Keep the Go stack small and standard. One router, one database driver,
+            one SQL generator, one migration tool, one WebSocket library and one JWT
+            library cover nearly everything. Avoid ORMs and heavy frameworks.
+          </p>
+
+          <h3 id="project-layout">Proposed layout</h3>
+          <p>
+            Build the Go backend beside the existing Serverpod one as
+            <code>gwarere_server_go/</code> until parity and cutover; then remove
+            <code>gwarere_server/</code>. Group by feature, keep handlers thin, keep
+            rules pure.
+          </p>
+          <pre><code>gwarere_server_go/
+  cmd/
+    api/main.go                  # config, DB pool, listener, worker, HTTP server, graceful shutdown
+  api/
+    openapi.yaml                 # REST + WebSocket contract documentation
+  internal/
+    config/                      # env parsing and validation
+    httpapi/                     # chi router, middleware, handlers, error envelope
+    auth/                        # anonymous signup, JWT, refresh rotation, tickets
+    rooms/                       # service, rules, join limiter, views
+    games/
+      engine.go                  # Engine interface, registry, GameContext
+      npat/                      # state, rules, engine, tests
+    realtime/                    # hub, LISTEN/NOTIFY listener, WebSocket handler
+    worker/                      # deadline sweep loop
+    store/
+      postgres/                  # pgxpool wiring, sqlc generated code, transactions
+      queries/                   # sqlc .sql files
+    migrations/                  # goose .sql files, embedded with //go:embed
+  db/
+    migrations/                  # or internal/migrations; one source of truth
+  Dockerfile
+  go.mod
+  go.sum
+  sqlc.yaml</code></pre>
+
+          <h3 id="go-packages">Go packages and tools</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Package or module</th><th>Use</th><th>Why this choice</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>net/http</code>, <code>context</code>, <code>log/slog</code>, <code>encoding/json</code>, <code>crypto/*</code></td><td>HTTP server, cancellation, structured logs, JSON, JWT key generation, random codes, hashing</td><td>Standard library covers it; Go 1.24+ is enough. No web framework needed.</td></tr>
+                <tr><td><code>github.com/go-chi/chi/v5</code></td><td>Router, route groups, lightweight middleware</td><td>Idiomatic <code>http.Handler</code>, tiny API, works cleanly with generated OpenAPI handlers and WebSocket upgrade.</td></tr>
+                <tr><td><code>github.com/oapi-codegen/oapi-codegen/v2</code></td><td>Dev tool: generate Go request/response types and server interface from <code>openapi.yaml</code></td><td>Single source for HTTP contract, strict server mode keeps validation consistent. Use only for REST; WebSocket is documented in the spec but implemented manually.</td></tr>
+                <tr><td><code>github.com/jackc/pgx/v5</code> (<code>pgxpool</code>)</td><td>PostgreSQL driver, pooling, transactions, <code>LISTEN/NOTIFY</code></td><td>Best-in-class Postgres support; explicit SQL and locking; native <code>WaitForNotification</code> on a dedicated connection.</td></tr>
+                <tr><td><code>github.com/sqlc-dev/sqlc</code></td><td>Dev tool: generate typed Go query code from SQL</td><td>Keeps SQL visible (important for <code>FOR UPDATE</code>, <code>SKIP LOCKED</code>), avoids ORM surprises, supports <code>pgx/v5</code> and transactions.</td></tr>
+                <tr><td><code>github.com/pressly/goose/v3</code></td><td>SQL migrations, CLI and embedded runner</td><td>Plain timestamped SQL files, up/down, works with <code>//go:embed</code> in the binary or a deploy job. One migration history table.</td></tr>
+                <tr><td><code>github.com/golang-jwt/jwt/v5</code></td><td>Sign and verify EdDSA access tokens and short-lived WS tickets</td><td>Mature, explicit parser; enforce method, issuer, audience and expiry manually.</td></tr>
+                <tr><td><code>github.com/google/uuid</code></td><td>UUIDv7 user ids, refresh token ids, family ids</td><td>Time-ordered UUIDs index well and need no database extension or coordination.</td></tr>
+                <tr><td><code>github.com/coder/websocket</code></td><td>WebSocket accept and client for server, tests and tools</td><td>Context-aware API, origin checking built in, one writer at a time is easy to enforce, actively maintained. Do not also add gorilla/websocket.</td></tr>
+                <tr><td><code>testing</code>, <code>net/http/httptest</code></td><td>Unit, handler and WebSocket tests</td><td>Standard library is sufficient; table-driven engine tests need nothing else.</td></tr>
+                <tr><td><code>github.com/stretchr/testify</code></td><td>Optional: assertions and suites</td><td>Convenience only. Keep it out of production code.</td></tr>
+                <tr><td><code>github.com/testcontainers/testcontainers-go</code> + <code>modules/postgres</code></td><td>Integration tests against disposable PostgreSQL</td><td>Real row locks, constraints, <code>NOTIFY</code> and JSONB behavior; no shared test database state.</td></tr>
+                <tr><td><code>github.com/redis/go-redis/v9</code></td><td>Optional scale-out: shared rate-limit counters or pub/sub</td><td>Only add if Postgres-backed limiter or <code>LISTEN/NOTIFY</code> is measured as a bottleneck. Not needed for v1.</td></tr>
+                <tr><td><code>go.opentelemetry.io/otel</code>, <code>github.com/prometheus/client_golang</code></td><td>Optional phase 2: traces and metrics</td><td>Add after basic structured logs and health checks. Instrument room actions, deadline handling, hub lag and DB pool.</td></tr>
+                <tr><td><code>github.com/caarlos0/env/v11</code></td><td>Optional: typed env config</td><td>Nice for many env vars; hand-written parsing is fine too. Validate mandatory secrets at startup.</td></tr>
+                <tr><td><code>golang.org/x/time/rate</code></td><td>Optional: per-IP token bucket for auth endpoints</td><td>Good for edge/auth throttling. The join limiter is an exact 10-failure sliding window per user; a small mutex map or SQL counter is clearer.</td></tr>
+                <tr><td colspan="3"><strong>Dev/CI tools:</strong> <code>sqlc</code>, <code>oapi-codegen</code>, <code>goose</code>, <code>golangci-lint</code> (or <code>go vet</code> + staticcheck), <code>govulncheck</code>, <code>k6</code> for load tests, <code>docker build</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <pre><code># Module skeleton (placeholder org; pin resolved versions in go.mod/go.sum)
+mkdir gwarere_server_go &amp;&amp; cd gwarere_server_go
+go mod init github.com/your-org/gwarere/server
+
+go get \
+  github.com/go-chi/chi/v5 \
+  github.com/jackc/pgx/v5 \
+  github.com/pressly/goose/v3 \
+  github.com/golang-jwt/jwt/v5 \
+  github.com/google/uuid \
+  github.com/coder/websocket
+
+# Development tools (keep versions reproducible via go tool / tools.go)
+go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest
+go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@latest
+go install github.com/pressly/goose/v3/cmd/goose@latest</code></pre>
+
+          <h4>Configuration (environment variables)</h4>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Variable</th><th>Example</th><th>Notes</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>HTTP_ADDR</code></td><td><code>:8080</code></td><td>Listen address behind the TLS-terminating proxy.</td></tr>
+                <tr><td><code>DATABASE_URL</code></td><td><code>postgres://gwarere:***@db:5432/gwarere?sslmode=require</code></td><td>Parsed by pgx; never logged.</td></tr>
+                <tr><td><code>JWT_PRIVATE_KEY</code> / <code>JWT_KID</code></td><td>PEM Ed25519 key / <code>2026-01</code></td><td>Injected from secret manager. Public key can be derived; support old key ids for rotation.</td></tr>
+                <tr><td><code>ACCESS_TTL</code>, <code>REFRESH_TTL</code></td><td><code>15m</code>, <code>720h</code></td><td>Short access token, sliding refresh expiration capped at 30 days.</td></tr>
+                <tr><td><code>ALLOWED_ORIGINS</code></td><td><code>https://app.example.com</code></td><td>Comma-separated exact origins for CORS and WebSocket origin checks. Required for cookie mode.</td></tr>
+                <tr><td><code>COOKIE_SECURE</code></td><td><code>true</code></td><td>False only for local http development.</td></tr>
+                <tr><td><code>DEADLINE_TICK</code></td><td><code>250ms</code></td><td>Worker scan interval; trade latency for query frequency.</td></tr>
+                <tr><td><code>WS_RESYNC_INTERVAL</code></td><td><code>10s</code></td><td>Safety-net version check per connection.</td></tr>
+                <tr><td><code>JOIN_LIMIT_MAX</code>, <code>JOIN_LIMIT_WINDOW</code></td><td><code>10</code>, <code>1m</code></td><td>Matches current rules; move storage to shared backend for multi-instance.</td></tr>
+                <tr><td><code>MAX_BODY_BYTES</code></td><td><code>65536</code></td><td>Applied with <code>http.MaxBytesReader</code>.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="flutter-packages">Flutter-side packages</h3>
+          <p>
+            The Flutter app drops the Serverpod packages and uses a small client
+            package (still named <code>gwarere_client</code> so imports stay
+            familiar). Keep the same model class names and sealed action/view types
+            where practical, so <code>RoomBloc</code>, <code>NpatBloc</code> and the
+            widget tree change very little.
+          </p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Package</th><th>Use</th><th>Notes</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>http</code></td><td>REST calls and auth refresh</td><td>Standard Dart team package; works on mobile and web. Wrap in one <code>ApiHttpClient</code> that adds auth, single-flight refresh and error mapping.</td></tr>
+                <tr><td><code>web_socket_channel</code></td><td>Cross-platform WebSocket stream</td><td>Works on iOS/Android/desktop/web; exposes close code and reason. Prefer this over <code>dart:io WebSocket</code> because of Flutter web.</td></tr>
+                <tr><td><code>flutter_secure_storage</code></td><td>Refresh token storage on native platforms</td><td>Add as a direct dependency. On web use server cookies instead; do not store refresh tokens in browser storage.</td></tr>
+                <tr><td><code>json_annotation</code> + <code>json_serializable</code> (optional)</td><td>Model serialization codegen</td><td>Optional. The model set is small; hand-written <code>fromJson</code>/<code>toJson</code> with tests is often simpler and keeps sealed unions explicit.</td></tr>
+                <tr><td><code>openapi_generator</code> or similar (optional)</td><td>Generate Dart HTTP models from OpenAPI</td><td>Only if it produces code your team likes. A hand-written client for 10 calls and one stream is easier to keep aligned with sealed Dart types.</td></tr>
+                <tr><td colspan="3"><strong>Remove:</strong> <code>gwarere_client</code> Serverpod dependencies, <code>serverpod_flutter</code>, <code>serverpod_auth_core_flutter</code>. Keep <code>bloc</code>, <code>bloc_concurrency</code>, <code>flutter_bloc</code>, <code>shared_preferences</code>, <code>wobbo</code>, audio and UI dependencies unchanged.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout warn">
+            <strong>Do not add both <code>oapi-codegen</code> and <code>ogen</code>; pick one.</strong>
+            This guide uses <code>oapi-codegen</code> with chi and a strict server.
+            <code>ogen</code> is a fine alternative if you want its stricter
+            zero-allocation runtime, but the generated handler shape differs.
+            Hand-written handlers are also acceptable for ten endpoints if the
+            OpenAPI spec is kept as documentation and contract tests cover it.
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="blueprint" class="card">
+          <h2><span class="num">6</span>Implementation blueprint</h2>
+          <p class="lead">
+            These sketches pin down the load-bearing parts: the pure engine
+            interface, the transactional service path, the WebSocket watcher and
+            the deadline worker. Error plumbing and generated query bodies are
+            omitted for readability.
+          </p>
+
+          <h3 id="engine-interface">Game engine interface</h3>
+          <p>
+            Go generics do not mix with a heterogeneous registry, so the engine
+            boundary uses <code>json.RawMessage</code> for state, view and action.
+            Each concrete engine unmarshals into its own typed structs; the rest of
+            the service stays generic. Engines import no database, HTTP or clock
+            package. Randomness is injected through <code>GameContext.IntN</code>.
+          </p>
+          <pre><code>package games
+
+import (
+    "encoding/json"
+    "fmt"
+    "time"
+)
+
+type GameContext struct {
+    PlayerIDs       []string
+    DuplicatePoints int
+    IntN            func(n int) int // crypto/rand-backed at runtime, fixed in tests
+}
+
+type RuleError struct{ Message string }
+
+func (e *RuleError) Error() string { return e.Message }
+
+type Engine interface {
+    ID() string
+    MinPlayers() int
+
+    Start(ctx GameContext) (json.RawMessage, error)
+    NextRound(state json.RawMessage, ctx GameContext) (json.RawMessage, error)
+    Apply(state json.RawMessage, playerID string, action json.RawMessage) (json.RawMessage, error)
+    OnTimeout(state json.RawMessage) (json.RawMessage, error)
+
+    ViewFor(state json.RawMessage, playerID string) (json.RawMessage, error)
+    Phase(state json.RawMessage) (string, error)
+    RoundNumber(state json.RawMessage) (int, error)
+    PhaseDuration(state json.RawMessage) (time.Duration, bool, error) // false = no deadline
+    RoundPoints(state json.RawMessage) (map[string]int, error)       // empty before results
+    IsGameOver(state json.RawMessage) (bool, error)
+}
+
+type Registry map[string]Engine
+
+func (r Registry) ByID(id string) (Engine, error) {
+    e, ok := r[id]
+    if !ok {
+        return nil, &amp;RuleError{Message: fmt.Sprintf("game %q is not available", id)}
+    }
+    return e, nil
+}</code></pre>
+
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Port notes for <code>NpatEngine</code></h4>
+              <ul>
+                <li>Copy the rules literally from <code>npat_engine.dart</code>, <code>npat_rules.dart</code> and <code>npat_state.dart</code>; translate each existing unit test into a table-driven Go test.</li>
+                <li>Runes in Dart are Unicode code points. Use <code>[]rune</code> in Go for name and answer length checks, not <code>len(string)</code> bytes.</li>
+                <li>Whitespace collapsing in Dart's <code>\s+</code> is close to Go's <code>strings.Fields</code> join; verify tabs/newlines/non-breaking spaces against the Dart tests.</li>
+                <li>Use <code>IntN(len(available))</code> for letter choice. At runtime seed from <code>crypto/rand</code> so letter picks are not predictable; tests pass a deterministic function.</li>
+                <li>Encode state deterministically with <code>json.Marshal</code> of typed structs/maps; store in <code>rounds.state</code>. Decode failures are internal errors, never player errors.</li>
+                <li><code>ViewFor</code> returns an object that includes <code>"type": "npat"</code> and only fields the reader may see. Build answer lists in a fixed order (player join order, category order).</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h4>Action decoding inside NPAT</h4>
+              <ul>
+                <li>First decode only <code>{ "type": string }</code>; reject missing/unknown type with <code>RuleError</code> (<code>invalidInput</code>).</li>
+                <li>Decode the full envelope into the matching action struct with <code>DisallowUnknownFields</code>; wrong shapes fail before rule checks.</li>
+                <li>Unknown <code>authorId</code> or category returns the same player-facing message as the Dart engine (“That answer is not on the board.”).</li>
+                <li>Exact message text matters because the Flutter app displays server messages directly; port tests should assert messages where current tests do.</li>
+                <li>State is compared canonically after <code>Apply</code>; a resubmission with identical answers is a no-op. Use a decode-into-<code>any</code> (with <code>UseNumber</code>) and re-marshal helper, because PostgreSQL <code>jsonb</code> does not preserve key order or spacing.</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3 id="service-code">Transactional service path</h3>
+          <pre><code>func (s *RoomService) Act(ctx context.Context, userID string, roomID int64, action json.RawMessage) error {
+    return s.store.InTx(ctx, func(tx pgx.Tx) error {
+        q := s.queries.WithTx(tx)
+
+        room, err := q.LockRoom(ctx, roomID) // SELECT ... FROM rooms WHERE id = $1 FOR UPDATE
+        if err != nil {
+            return mapNotFound(err, CodeRoomNotFound, "This room no longer exists.")
+        }
+        if _, err := q.GetPlayer(ctx, roomID, userID); err != nil {
+            return mapNotFound(err, CodeNotMember, "You are not in this room.")
+        }
+        if room.Status == "lobby" {
+            return ruleError(CodeNotAllowed, "The game has not started yet.")
+        }
+        if room.Status == "finished" {
+            return ruleError(CodeNotAllowed, "The game is over.")
+        }
+
+        round, err := q.LatestRound(ctx, roomID)
+        if err != nil {
+            return ruleError(CodeNotAllowed, "The game has not started yet.")
+        }
+        eng, err := s.games.ByID(room.GameID)
+        if err != nil {
+            return ruleError(CodeInvalidInput, "That game is not available.")
+        }
+
+        oldPhase, err := eng.Phase(round.State)
+        if err != nil {
+            return err
+        }
+        next, err := eng.Apply(round.State, userID, action)
+        if err != nil {
+            return mapRuleError(err) // *games.RuleError -> invalidInput + message
+        }
+        changed, err := canonicalJSONDiffers(round.State, next)
+        if err != nil {
+            return err
+        }
+        if !changed {
+            return nil // commit no-op: no version bump, no notify
+        }
+
+        newPhase, err := eng.Phase(next)
+        if err != nil {
+            return err
+        }
+        phaseChanged := newPhase != oldPhase
+        newDeadline := round.Deadline
+        if phaseChanged {
+            newDeadline = nil
+            if d, ok, err := eng.PhaseDuration(next); err != nil {
+                return err
+            } else if ok {
+                t := s.now().Add(d)
+                newDeadline = &amp;t
+            }
+        }
+
+        over, err := eng.IsGameOver(next)
+        if err != nil {
+            return err
+        }
+        nextStatus := room.Status
+        if over {
+            nextStatus = "finished"
+        }
+
+        nextVersion := room.Version + 1
+        if err := q.UpdateRound(ctx, round.ID, next, newDeadline); err != nil {
+            return err
+        }
+        if phaseChanged {
+            points, err := eng.RoundPoints(next)
+            if err != nil {
+                return err
+            }
+            for playerID, earned := range points {
+                if earned == 0 {
+                    continue
+                }
+                if err := q.AddPlayerScore(ctx, roomID, playerID, earned); err != nil {
+                    return err
+                }
+            }
+        }
+        if err := q.UpdateRoomStatusVersion(ctx, roomID, nextStatus, nextVersion); err != nil {
+            return err
+        }
+        // pg_notify is transactional: delivered to listeners only if COMMIT succeeds.
+        return q.NotifyRoom(ctx, roomID, nextVersion)
+    })
+}</code></pre>
+
+          <p>
+            <code>Start</code> follows the same shape: lock, host check, lobby
+            check, build <code>GameContext</code> from players in join order, call
+            <code>Start</code>, insert round 1 with its deadline, set
+            <code>playing</code>, bump version, notify. <code>NextRound</code>
+            clears the previous round's deadline, inserts the new round, bumps
+            version and notifies. <code>Leave</code> locks, checks membership,
+            deletes the player; if host or no players remain, deletes the room
+            (cascade) and notifies the old room id so watchers close. All of them
+            return after commit; none of them write to a socket directly.
+          </p>
+
+          <h3>WebSocket watcher</h3>
+          <pre><code>func (h *Hub) ServeWS(w http.ResponseWriter, r *http.Request, roomID int64, userID string) {
+    conn, err := websocket.Accept(w, r, &amp;websocket.AcceptOptions{
+        OriginPatterns: h.allowedOrigins,
+        // Subprotocol negotiation if a client asks for one.
+    })
+    if err != nil {
+        return // Accept already wrote the HTTP error
+    }
+    defer conn.CloseNow()
+
+    ctx := conn.CloseRead(r.Context()) // observe client close; no app frames are read
+    sub := h.Subscribe(roomID, userID)  // buffered wake channel, capacity 1
+    defer h.Unsubscribe(sub)
+
+    send := func(lastVersion int64) (int64, error) {
+        view, version, err := h.rooms.ViewFor(ctx, roomID, userID)
+        if errors.Is(err, ErrNotMember) {
+            return lastVersion, conn.Close(websocket.StatusCode(4403), "not a member")
+        }
+        if errors.Is(err, ErrRoomGone) {
+            return lastVersion, conn.Close(websocket.StatusCode(4404), "room gone")
+        }
+        if err != nil {
+            return lastVersion, err
+        }
+        if version &lt;= lastVersion {
+            return lastVersion, nil // resync ticker found nothing new
+        }
+        writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+        defer cancel()
+        if err := conn.Write(writeCtx, websocket.MessageText, view); err != nil {
+            return lastVersion, err
+        }
+        return version, nil
+    }
+
+    last, err := send(-1) // room version can be 0 in the lobby, so start below it
+    if err != nil {
+        return
+    }
+    ticker := time.NewTicker(h.resyncInterval)
+    defer ticker.Stop()
+
+    for {
+        select {
+        case &lt;-ctx.Done():
+            return
+        case &lt;-sub.Wake:
+            if last, err = send(last); err != nil {
+                return
+            }
+        case &lt;-ticker.C:
+            if last, err = send(last); err != nil {
+                return
+            }
+        }
+    }
+}</code></pre>
+          <p class="muted">
+            Add a second goroutine for periodic <code>conn.Ping</code> if reads are
+            fully disabled by <code>CloseRead</code>; check the current
+            <code>coder/websocket</code> docs for ping/pong semantics. Only this
+            connection's writer calls <code>Write</code>. The hub's
+            <code>Publish(roomID)</code> does a non-blocking send to each local
+            subscriber's wake channel; if a wake is already queued it is skipped
+            because the queued wake will read the newest state.
+          </p>
+
+          <h3>Deadline worker and due query</h3>
+          <pre><code>-- Due rounds: only the latest round of a playing room, only when due.
+SELECT r.room_id, r.number, r.state, r.deadline, rm.game_id
+FROM rounds r
+JOIN rooms rm ON rm.id = r.room_id
+WHERE rm.status = 'playing'
+  AND r.deadline IS NOT NULL
+  AND r.deadline &lt;= now()
+  AND r.number = (
+      SELECT max(r2.number) FROM rounds r2 WHERE r2.room_id = r.room_id
+  )
+ORDER BY r.deadline
+LIMIT $1;</code></pre>
+          <pre><code>type dueRound struct {
+    RoomID      int64
+    RoundNumber int
+    Phase       string
+    GameID      string
+}
+
+func (w *Worker) Run(ctx context.Context) error {
+    ticker := time.NewTicker(w.every) // default 250ms
+    defer ticker.Stop()
+    for {
+        select {
+        case &lt;-ctx.Done():
+            return ctx.Err()
+        case &lt;-ticker.C:
+            rows, err := w.q.DueRounds(ctx, 50)
+            if err != nil {
+                w.log.Error("due rounds query failed", "err", err)
+                continue
+            }
+            for _, row := range rows {
+                eng, err := w.games.ByID(row.GameID)
+                if err != nil {
+                    w.log.Error("unknown game in due round", "gameId", row.GameID)
+                    continue
+                }
+                phase, err := eng.Phase(row.State)
+                if err != nil {
+                    w.log.Error("bad round state", "roomId", row.RoomID, "err", err)
+                    continue
+                }
+                err = w.rooms.HandleDeadline(ctx, row.RoomID, row.RoundNumber, phase)
+                if err != nil &amp;&amp; !errors.Is(err, rooms.ErrStaleDeadline) {
+                    w.log.Error("deadline failed", "roomId", row.RoomID, "err", err)
+                }
+            }
+        }
+    }
+}</code></pre>
+
+          <p>
+            Inside <code>HandleDeadline</code>, after locking the room and loading
+            the latest round, verify all three guards before calling
+            <code>OnTimeout</code>: the room is <code>playing</code>, the latest
+            round number equals the due round number, the engine's current phase
+            equals the due phase, and the saved deadline is still at or before
+            <code>now()</code>. Any mismatch returns <code>ErrStaleDeadline</code>
+            and commits nothing. This is what stops a just-submitted round from
+            being timed out by a scan that read the row milliseconds earlier.
+          </p>
+
+          <h3 id="security">Security checklist</h3>
+          <ul class="checklist">
+            <li>Verify JWT algorithm is EdDSA, check <code>iss</code>, <code>aud</code>, <code>exp</code> and <code>sub</code>; reject missing or malformed claims. Keep signing keys out of the repository.</li>
+            <li>Hash refresh tokens at rest; compare by indexed hash lookup; rotate on every refresh; revoke the family on reuse. Set refresh cookies with <code>HttpOnly</code>, <code>Secure</code>, <code>SameSite=Lax</code> and path <code>/v1/auth</code>.</li>
+            <li>Allowlist CORS origins and WebSocket origins. Do not use <code>*</code> with credentials.</li>
+            <li>Rate-limit anonymous sign-up per IP and failed joins per user. Use a shared store when more than one instance runs.</li>
+            <li>Bound body size, header size, WebSocket message size and concurrent connections. Reject unknown JSON fields.</li>
+            <li>Read user id only from verified credentials; enforce host and member rights in <code>RoomService</code> for every operation.</li>
+            <li>Never build SQL by concatenation; all queries are sqlc constants with parameters.</li>
+            <li>Never log tokens, refresh cookies, answer text, vote choices or raw request bodies. Redact WebSocket ticket query parameters.</li>
+            <li>Return generic 500 messages; log internal errors with request id and stack/cause server-side only.</li>
+            <li>Only expose <code>/healthz</code> and <code>/readyz</code> publicly; keep pprof and metrics on an internal port or behind auth.</li>
+          </ul>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="flutter" class="card">
+          <h2><span class="num">7</span>Flutter changes</h2>
+          <p class="lead">
+            The Flutter feature layer barely needs to change. The real work is
+            replacing the transport package and session storage while preserving
+            the repository interfaces, sealed action/view models and bloc behavior.
+          </p>
+
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Unchanged</h4>
+              <ul>
+                <li>All screens, widgets, wobbo characters, audio, onboarding, home, lobby and NPAT views.</li>
+                <li><code>SessionCubit</code> state machine, <code>RoomBloc</code> states/events, <code>NpatBloc</code> drafting/voting logic.</li>
+                <li>Repository interfaces <code>SessionRepository</code> and <code>RoomRepository</code>.</li>
+                <li>Local stores: name, character, onboarding progress, lobby tour.</li>
+                <li>Widget tests and bloc tests using fake repositories.</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h4>Changed</h4>
+              <ul>
+                <li><code>gwarere_flutter/lib/client.dart</code>: no Serverpod client, connectivity monitor or auth session manager. Create one <code>ApiClient</code>.</li>
+                <li><code>gwarere_client/</code>: hand-written HTTP + WebSocket client and JSON models, or OpenAPI-generated models plus thin transport.</li>
+                <li><code>ClientSessionRepository</code>: token store + REST auth calls instead of <code>AnonymousIdpEndpoint</code>.</li>
+                <li><code>ClientRoomRepository</code>: REST calls and a <code>web_socket_channel</code> stream instead of generated endpoint methods.</li>
+                <li><code>pubspec.yaml</code>: remove Serverpod packages; add <code>http</code>, <code>web_socket_channel</code>, direct <code>flutter_secure_storage</code>.</li>
+              </ul>
+            </div>
+          </div>
+
+          <h3>Suggested client package shape</h3>
+          <pre><code>gwarere_client/
+  lib/
+    gwarere_client.dart          # exports models, actions, ApiClient, exceptions
+    src/
+      models.dart                # RoomView, PlayerView, NpatView, ... (same names as now)
+      actions.dart               # sealed PlayerAction + JSON encode/decode
+      room_exception.dart        # RoomFailure / RoomRejected / RoomUnavailable
+      api_http.dart              # REST calls, bearer, single-flight refresh on 401
+      auth_store.dart            # abstract TokenStore + native secure impl + web cookie mode
+      room_socket.dart           # ticket call, WebSocket connect, decode, close-code mapping
+  pubspec.yaml</code></pre>
+
+          <h3>Session and token flow</h3>
+          <ol class="steps">
+            <li><strong>Startup.</strong> <code>SessionCubit</code> calls <code>SessionRepository.restore()</code>. The client loads the stored refresh credential, refreshes if needed, keeps the access token in memory, and returns the user id. If no credential or refresh fails, return null and let the existing anonymous sign-in path run.</li>
+            <li><strong>First launch.</strong> <code>signInAnonymously()</code> calls <code>POST /v1/auth/anonymous</code>, sends <code>X-Client-Platform: web</code> on Flutter web, stores the refresh credential (cookie on web, secure storage on native), keeps access token in memory and returns the user id.</li>
+            <li><strong>Authenticated requests.</strong> <code>ApiClient</code> adds <code>Authorization: Bearer</code>. On <code>401 unauthenticated</code>, it runs one shared refresh attempt (all concurrent 401s await it), then retries each request once. If refresh fails, clear the session and let <code>SessionCubit</code> sign in again.</li>
+            <li><strong>Watching a room.</strong> <code>ClientRoomRepository.watchRoom(roomId)</code> obtains a WS connection: native may use the bearer header; web calls <code>POST /v1/realtime/ticket</code> with the bearer token and connects to <code>wss://…/v1/rooms/&lt;id&gt;/watch?ticket=…</code>. Ticket mode can be used for every platform to keep one code path.</li>
+            <li><strong>Decode and close.</strong> Each message becomes a typed <code>RoomView</code> and is yielded. Close codes <code>4403</code>/<code>4404</code> become a terminal <code>RoomStreamClosed</code>; other disconnects/errors surface so <code>RoomBloc</code> can reconnect with its existing backoff loop.</li>
+            <li><strong>Leaving.</strong> Keep the current rule: stop and cancel the watch synchronously before calling <code>leaveRoom</code>, so the server closing the socket with 1000 is never mistaken for a dropped connection.</li>
+          </ol>
+
+          <h3>Model and repository mapping</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Current Serverpod generated API</th><th>New client implementation</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>client.room.createRoom(name, gameId, duplicatePoints, character)</code></td><td><code>POST /v1/rooms</code> → decode <code>CreatedRoom</code></td></tr>
+                <tr><td><code>client.room.joinRoom(code, name, character)</code></td><td><code>POST /v1/rooms/join</code> → <code>roomId</code></td></tr>
+                <tr><td><code>client.room.watchRoom(roomId)</code> returning <code>Stream&lt;RoomView&gt;</code></td><td>Ticket (if needed) + WebSocket; decode each frame to <code>RoomView</code>; same Dart <code>Stream</code> contract</td></tr>
+                <tr><td><code>client.room.startGame(roomId)</code></td><td><code>POST /v1/rooms/{roomId}/start</code></td></tr>
+                <tr><td><code>client.room.act(roomId, action)</code></td><td><code>POST /v1/rooms/{roomId}/actions</code> with <code>action.toJson()</code></td></tr>
+                <tr><td><code>client.room.nextRound(roomId)</code></td><td><code>POST /v1/rooms/{roomId}/next-round</code></td></tr>
+                <tr><td><code>client.room.leaveRoom(roomId)</code></td><td><code>POST /v1/rooms/{roomId}/leave</code></td></tr>
+                <tr><td><code>client.anonymousIdp.login()</code></td><td><code>POST /v1/auth/anonymous</code></td></tr>
+                <tr><td><code>client.auth.initialize()</code> / <code>updateSignedInUser()</code></td><td><code>TokenStore.load()</code> + <code>refresh()</code> in <code>ClientSessionRepository</code></td></tr>
+                <tr><td><code>RoomException(code, message)</code></td><td>Parse error envelope → <code>RoomRejected(message, code: ...)</code>; network/5xx → <code>RoomUnavailable</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout warn">
+            <strong>Cutover side effect:</strong> Serverpod-issued tokens are not
+            valid on the Go server. Existing installs will create a fresh anonymous
+            user on first launch after the update; their local onboarding name,
+            character and progress still live in SharedPreferences, but any active
+            room from the old backend is gone. Schedule the release with no live
+            games.
+          </div>
+
+          <p>
+            Base URL handling stays the same: <code>SERVER_URL</code> dart-define
+            or <code>assets/config.json</code>, default
+            <code>http://localhost:8080</code>. Derive WebSocket URLs by switching
+            <code>http</code>→<code>ws</code> and <code>https</code>→<code>wss</code>,
+            keeping any base path. For Flutter web with cross-origin cookies,
+            enable credentialed browser requests and list the exact web origin in
+            <code>ALLOWED_ORIGINS</code>; same-origin hosting behind one proxy is
+            simpler.
+          </p>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="testing" class="card">
+          <h2><span class="num">8</span>Testing and CI</h2>
+          <p class="lead">
+            Two test frontiers matter most: pure game rules, and the concurrency
+            guarantees around locking, notifications and deadlines. Test the second
+            set against real PostgreSQL — mocks hide row-lock behavior.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Layer</th><th>How</th><th>Must cover</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>NPAT engine (pure)</td><td><code>go test ./internal/games/...</code>, table-driven, fixed <code>IntN</code></td><td>Letter draw and no repeats, submit order, answer normalization and 40-rune limit, first-letter rule, all-submitted transition, vote ownership and thresholds, changed votes, finish review, timeout per phase, unique/shared/rejected/blank scoring, duplicate groups excluding rejected answers, next round, game over after round 5, view privacy in each phase.</td></tr>
+                <tr><td>Room rules and limiter</td><td>Plain unit tests</td><td>Name/code/game/character/point validation, Unicode lengths, code normalization, 10 failures per minute window, success reset, code attempt retry limit.</td></tr>
+                <tr><td>Store and service integration</td><td>Real PostgreSQL via Testcontainers; apply migrations; run service</td><td>Create collision retry; idempotent rejoin; host leave cascade; last-player delete; two concurrent actions on one room serialize; action racing timeout; duplicate/stale deadline no-ops; points awarded exactly once; version increments once per effective change; no-op leaves version untouched.</td></tr>
+                <tr><td>Realtime</td><td><code>httptest.Server</code> + <code>coder/websocket</code> client + Testcontainers Postgres</td><td>First frame snapshot; each change delivers a new view; per-player privacy during answering; host leave closes others with <code>4403</code>/<code>4404</code>; two server instances share a room via <code>LISTEN/NOTIFY</code>; listener reconnect refreshes watchers; resync catches a deliberately dropped notification.</td></tr>
+                <tr><td>Auth and HTTP contract</td><td>Handler tests against real DB and keys</td><td>Anonymous signup, refresh rotation, reuse revokes family, expired/invalid JWT rejected, EdDSA only, cookie flags and origin checks, body limit and unknown-field rejection, error envelope and HTTP status mapping, web ticket scoped to user and room and expiring in 30 s.</td></tr>
+                <tr><td>Deadline worker</td><td>Service + worker integration test with injected clock</td><td>Due round advances; future deadline does not; stale due row after action is a guarded no-op; multiple workers process a due room only once; restart with an overdue round catches up.</td></tr>
+                <tr><td>Flutter client</td><td>Dart unit tests with local mock HTTP and WebSocket servers; existing bloc/widget tests</td><td>REST mapping, error envelope to <code>RoomRejected</code>/<code>RoomUnavailable</code>, single-flight refresh, token store restore, WebSocket frame decoding, close code mapping, reconnect snapshot, leave stopping watch first.</td></tr>
+                <tr><td>End-to-end</td><td>Staging with real devices/browsers and k6 load profile</td><td>Create/join on two phones, full five-round NPAT game, kill/restart server during a deadline, network drop and reconnect, host leaves, browser cookie auth, 200% text and reduced motion unchanged.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>CI pipeline</h3>
+          <pre><code># Backend
+go vet ./...
+golangci-lint run
+sqlc diff                      # generated query code matches queries
+go test -race ./...
+govulncheck ./...
+docker build -t gwarere-server .
+
+# Contract checks
+oapi-codegen -config oapi-codegen.yaml api/openapi.yaml  # regenerate, then git diff --exit-code
+# Apply migrations to a fresh Postgres and run migrations down/up in the test job.
+
+# Flutter
+cd ../gwarere_flutter
+dart format --output=none --set-exit-if-changed .
+flutter analyze
+flutter test</code></pre>
+
+          <h3>Load test shape</h3>
+          <ul>
+            <li>Seed 100 rooms × 8 players; hold one WebSocket per player (800 watchers, above the 500-watcher baseline).</li>
+            <li>Run a scripted NPAT round: everyone submits, votes, finishes; measure p95 action response, p95 action-to-last-view delivery and WebSocket error rate.</li>
+            <li>Restart one API instance mid-test and verify all clients reconnect and the game completes with no corrupted state.</li>
+            <li>Watch DB connection pool saturation, deadline query duration and hub wake-to-send latency. Tune pool size and resync interval from numbers, not guesses.</li>
+          </ul>
+
+          <div class="callout">
+            <strong>Concurrency test that catches most mistakes:</strong> start two
+            goroutines calling <code>Act</code> with different players at the exact
+            moment the review deadline expires. Assert one effective phase
+            transition, one version bump per effective change, one points award and
+            final scores matching the engine's result. Run it many times under
+            <code>-race</code>.
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="migration" class="card">
+          <h2><span class="num">9</span>Migration plan</h2>
+          <p class="lead">
+            Build the Go server beside the current one, prove parity with tests,
+            swap the Flutter client at the end, then remove Serverpod. A useful
+            first milestone is a walking skeleton — one app build creating and
+            joining a room, receiving live views — before porting all of NPAT.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Phase</th><th>Work</th><th>Exit criterion</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>0 · Decide &amp; freeze contract</strong><br/><span class="muted">1–2 days</span></td>
+                  <td>Confirm the trade-off with the team. Write the OpenAPI spec, error codes and WS close-code table. Decide web vs native auth storage. Update <code>AGENTS.md</code> and architecture docs only after approval. Freeze non-critical Serverpod feature work for the migration window.</td>
+                  <td>Signed-off decision; reviewed <code>api/openapi.yaml</code>; rollback/cutover owner named.</td>
+                </tr>
+                <tr>
+                  <td><strong>1 · Skeleton, schema, auth</strong><br/><span class="muted">3–5 days</span></td>
+                  <td>Create <code>gwarere_server_go/</code>; config, slog, chi router, health checks, pgx pool, sqlc and goose setup; PostgreSQL schema; anonymous auth, refresh rotation, secure cookie mode, WS tickets; Dockerfile and compose for local Postgres.</td>
+                  <td>Fresh DB migrates; auth flow works from a scratch Dart/curl client; unit + integration tests run in CI; container serves <code>/readyz</code>.</td>
+                </tr>
+                <tr>
+                  <td><strong>2 · Rooms and realtime</strong><br/><span class="muted">3–5 days</span></td>
+                  <td>Room rules, join limiter, create/join/leave, transactional service, WebSocket hub, <code>LISTEN/NOTIFY</code> listener, per-player <code>RoomView</code> for lobby, join/leave broadcasts and close codes, initial Flutter client slice or a test harness.</td>
+                  <td>Two clients create/join/watch a lobby; host leave closes the other; concurrent joins serialize; two Go instances can share a room in an integration test.</td>
+                </tr>
+                <tr>
+                  <td><strong>3 · NPAT engine and timers</strong><br/><span class="muted">3–5 days</span></td>
+                  <td>Port NPAT rules/state/engine and all unit tests; actions, start, next round, views in every phase, scoring updates; deadline worker and guarded timeout handling; multi-instance and restart tests.</td>
+                  <td>Parity checklist F6–F12 passes in Go tests; full 5-round game completes; deadline tests survive restart and action-vs-timeout races.</td>
+                </tr>
+                <tr>
+                  <td><strong>4 · Flutter client swap</strong><br/><span class="muted">3–5 days</span></td>
+                  <td>Rewrite <code>gwarere_client</code> models/actions and HTTP/WS transport; implement token stores; update <code>SessionRepository</code>, <code>RoomRepository</code>, <code>client.dart</code>, <code>pubspec.yaml</code>; wire close codes into <code>RoomBloc</code>. Keep all screens and blocs otherwise intact.</td>
+                  <td>Existing Flutter tests pass with fake repos; new client tests pass against local Go server; Android and web builds complete a full game on staging.</td>
+                </tr>
+                <tr>
+                  <td><strong>5 · Hardening and deploy</strong><br/><span class="muted">3–5 days</span></td>
+                  <td>CORS/cookie/origin config, IP and join rate limits (shared if multi-instance), load test, metrics/log alarms, graceful shutdown, janitor job, CI/CD, staging with TLS and managed Postgres, runbook.</td>
+                  <td>Baseline load test passes; redeploy kills no games; logs are clean of secrets; rollback rehearsed; on-call runbook lists health, metrics and common failures.</td>
+                </tr>
+                <tr>
+                  <td><strong>6 · Cutover and decommission</strong><br/><span class="muted">1–2 days</span></td>
+                  <td>Pick a quiet window with no active rooms. Deploy Go + migrate fresh DB. Release the app/client. Smoke-test on real phones and web. Keep old deployment and a DB snapshot for the rollback window. After stability, delete <code>gwarere_server/</code>, Serverpod workflows/config and old docs; finalize <code>AGENTS.md</code> and architecture docs.</td>
+                  <td>New backend handles production traffic; old stack removed only after the rollback window; docs describe the Go system accurately.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="muted">
+            Rough total: 3–5 focused weeks for one developer familiar with Go and
+            Flutter. Phase 4's web auth path is the most common source of surprise;
+            prove it in phase 1 with a tiny browser test, not at the end.
+          </p>
+
+          <h3>Risks and mitigations</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Risk</th><th>Mitigation</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Auth storage and WebSocket auth differ between mobile and web, causing late rework.</td><td>Decide the two modes up front: secure storage + bearer on native; HttpOnly refresh cookie + 30 s room ticket for web sockets. Test both in phase 1.</td></tr>
+                <tr><td>Subtle Flutter bloc/widget regressions when models or exceptions change shape.</td><td>Keep class names, sealed <code>PlayerAction</code>/<code>GameView</code> ergonomics, field names and player-facing messages. Existing fake-repository tests remain untouched where possible.</td></tr>
+                <tr><td>Realtime missed updates or duplicate updates.</td><td>Snapshots are the source of truth; clients dedupe by <code>version</code>; listener reconnect refreshes local rooms; 10 s resync ticker covers lost notifications; tests drop a notification deliberately.</td></tr>
+                <tr><td>Action vs deadline race corrupts a phase or double-awards points.</td><td>Single room lock for both paths, round+phase+deadline guard, points awarded only on transition to <code>results</code>, concurrency test under <code>-race</code>.</td></tr>
+                <tr><td>Go rewrite drifts from current NPAT edge-case behavior.</td><td>Port tests alongside code; do not rewrite rules “cleaner” during the port. Keep a parity checklist with test names per rule.</td></tr>
+                <tr><td>Scope creep into accounts, Redis, microservices or a second game.</td><td>Ship parity first. One binary, Postgres only, anonymous auth only. Revisit after production traffic exists.</td></tr>
+                <tr><td>Anonymous sign-up or code-guessing abuse.</td><td>IP rate limit at edge/middleware, per-user join limiter in shared store when multi-instance, room code entropy is fine for private lobbies but not a security boundary. Add WAF/edge limits for production.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Definition of done</h3>
+          <ul class="checklist">
+            <li>Every functional requirement F1–F14 has an automated test or a named manual sign-off.</li>
+            <li>A two-phone game completes five rounds, scores correctly, shows winners and survives a network drop and a server restart.</li>
+            <li>Host leaving ends every other player's stream and returns them home; non-host leave updates the room.</li>
+            <li>Two API instances can serve the same room: actions on instance A reach watchers on instance B.</li>
+            <li>No draft answers appear in another player's REST or WebSocket payloads during <code>answering</code>.</li>
+            <li>Token refresh, reuse detection, native secure storage and web cookie mode are tested.</li>
+            <li>CI is green with race tests, lint, migrations, Flutter analyze/tests and container build.</li>
+            <li>Rollback steps and production runbook are written before cutover.</li>
+            <li>After cutover, no Serverpod runtime, config, generated client or stale docs remain.</li>
+          </ul>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="reference" class="card">
+          <h2><span class="num">10</span>Quick reference</h2>
+
+          <h3>Decisions at a glance</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Area</th><th>Decision</th><th>Rejected alternative and why</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Transport</td><td>REST JSON under <code>/v1</code> + one WebSocket per watched room</td><td>Emulating Serverpod wire protocol: brittle, undocumented, locks us to Serverpod internals. gRPC: heavier Flutter/web tooling for no gain.</td></tr>
+                <tr><td>Contract</td><td>OpenAPI 3.1; <code>oapi-codegen</code> strict server; thin hand-written Dart client</td><td>Generating the whole Dart client: awkward sealed unions and little code saved for ten calls.</td></tr>
+                <tr><td>Database access</td><td>pgx/v5 + sqlc, explicit SQL, PostgreSQL locks</td><td>GORM/ORM: hides <code>FOR UPDATE</code>, locking order and exact query behavior.</td></tr>
+                <tr><td>Migrations</td><td>goose SQL files embedded or run as a deploy step</td><td>Auto-migrate at every boot in every replica: races and harder rollback control.</td></tr>
+                <tr><td>Auth</td><td>Anonymous users; 15 min EdDSA JWT; rotating opaque refresh token; secure storage / HttpOnly cookie</td><td>Long-lived JWT refresh tokens, refresh tokens in localStorage, or a third-party auth service for device-only identity.</td></tr>
+                <tr><td>Realtime fan-out</td><td>Local hub + PostgreSQL <code>LISTEN/NOTIFY</code>; snapshot-first; periodic resync</td><td>Redis pub/sub at launch: another service to run for a load Postgres already handles. In-memory broadcast only: breaks with two instances.</td></tr>
+                <tr><td>Timers</td><td>Stored <code>deadline</code> column + 250 ms due-round worker + guards</td><td>Per-connection <code>time.AfterFunc</code>: lost on restart, unsafe across instances.</td></tr>
+                <tr><td>Scale-out</td><td>Stateless instances; shared Postgres for all durable state and fan-out</td><td>Redis at v1: optional later for shared rate limiting if needed.</td></tr>
+                <tr><td>Deployment</td><td>Static Go binary in a small container; TLS at proxy; managed Postgres</td><td>Serverpod Cloud/Dart VM, unless the team specifically wants managed Serverpod hosting.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Proposed file map</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Concern</th><th>Current location</th><th>Go target</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Server entry and wiring</td><td><code>gwarere_server/lib/server.dart</code></td><td><code>gwarere_server_go/cmd/api/main.go</code></td></tr>
+                <tr><td>Room endpoints / transport</td><td><code>lib/src/rooms/room_endpoint.dart</code></td><td><code>internal/httpapi/</code> + <code>api/openapi.yaml</code></td></tr>
+                <tr><td>Transactions, locks, views, versions</td><td><code>lib/src/rooms/room_service.dart</code></td><td><code>internal/rooms/service.go</code></td></tr>
+                <tr><td>Room constants and validation</td><td><code>lib/src/rooms/room_rules.dart</code></td><td><code>internal/rooms/rules.go</code></td></tr>
+                <tr><td>Join limiter</td><td><code>lib/src/rooms/join_attempt_limiter.dart</code></td><td><code>internal/rooms/limiter.go</code></td></tr>
+                <tr><td>Auth endpoints</td><td><code>lib/src/auth/*.dart</code></td><td><code>internal/auth/</code></td></tr>
+                <tr><td>NPAT rules, state, engine</td><td><code>lib/src/games/npat/*.dart</code></td><td><code>internal/games/npat/</code></td></tr>
+                <tr><td>Game registry and contract</td><td><code>lib/src/games/game_engine.dart</code></td><td><code>internal/games/engine.go</code></td></tr>
+                <tr><td>Future-call deadlines</td><td><code>lib/src/rooms/round_deadline*.dart</code></td><td><code>internal/worker/</code></td></tr>
+                <tr><td>Message channels / streaming</td><td>Serverpod streams</td><td><code>internal/realtime/</code> + PostgreSQL <code>NOTIFY</code></td></tr>
+                <tr><td>Tables and migrations</td><td><code>gwarere_server/migrations/</code></td><td><code>internal/migrations/</code> (goose SQL)</td></tr>
+                <tr><td>Flutter client</td><td><code>gwarere_client/</code> generated</td><td>Rewritten <code>gwarere_client/</code> with same package name</td></tr>
+                <tr><td>Blocs and screens</td><td><code>gwarere_flutter/lib/features/</code></td><td>Mostly unchanged; transport/auth wiring touched</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Key invariants to keep</h3>
+          <ol>
+            <li><strong>Identity</strong> comes only from the verified access token or ticket, never from a client-supplied user id.</li>
+            <li><strong>Every room mutation</strong> is one transaction: lock <code>rooms</code> row <code>FOR UPDATE</code> → check rights and phase → run pure engine → persist → bump <code>version</code> → notify → commit.</li>
+            <li><strong>Engines are pure:</strong> no SQL, no HTTP, no wall clock; state is JSON stored on the round; randomness is injected.</li>
+            <li><strong>Views are per reader:</strong> other players' draft answers never leave the server during <code>answering</code>.</li>
+            <li><strong>Notifications are only wake-ups:</strong> watchers re-read the committed state; first frame is always a fresh snapshot; clients dedupe by version.</li>
+            <li><strong>Timers are durable and guarded:</strong> stored deadline + shared worker + room/round/phase/deadline check; stale timers are no-ops.</li>
+            <li><strong>Points are awarded once</strong> when the engine enters <code>results</code>; room <code>finished</code> after round 5 results.</li>
+            <li><strong>No-op actions do not broadcast</strong> and do not increment version.</li>
+            <li><strong>Leaving is destructive for the host:</strong> host leave or last-player leave deletes the room and children; watchers close with a terminal code.</li>
+            <li><strong>Flutter sends actions, the stream drives state:</strong> blocs keep their current responsibilities and reconnect contract.</li>
+          </ol>
+
+          <h3>Go / no-go checklist</h3>
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Go if…</h4>
+              <ul>
+                <li>The team is comfortable owning Go services, PostgreSQL migrations and basic auth/session code.</li>
+                <li>You value a standard HTTP/WebSocket API, small container, fast startup and freedom from Serverpod codegen.</li>
+                <li>You can afford a 3–5 week parity migration before adding new backend features.</li>
+                <li>You are pre-launch or can schedule a quiet cutover with no active rooms.</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h4>Stay on Serverpod if…</h4>
+              <ul>
+                <li>Shipping the next game this month matters more than changing backend runtime.</li>
+                <li>Generated end-to-end types and built-in auth are saving the team real time.</li>
+                <li>Nobody wants to own JWT refresh rotation, WebSocket lifecycle and token storage on web and mobile.</li>
+                <li>The current server is already meeting performance and cost needs.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="callout">
+            <strong>The shortest path to a real answer:</strong> spend one day on a
+            walking-skeleton spike — Go anonymous auth + create/join room + one
+            WebSocket watch, called from a tiny Dart client. If that is clean on
+            Android and web, the rest is mostly a careful port of rules, tests and
+            timers. If auth/WebSocket setup fights you, the estimate above is
+            optimistic and staying on Serverpod is the cheaper choice.
+          </div>
+        </section>
+
+        <p class="footer-note">
+          Design proposal based on the current Gwaréré repository (Serverpod 4
+          backend, NPAT engine, Flutter app) as of 30 Dec 2026. It does not modify
+          the running backend or project rules. Diagrams use Mermaid from a CDN;
+          open this file with internet access to render them.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (async function () {
+      if (typeof mermaid === 'undefined') {
+        document.querySelectorAll('pre.mermaid').forEach(function (el) {
+          var note = document.createElement('div');
+          note.className = 'mermaid-error';
+          note.style.display = 'block';
+          note.textContent = 'Mermaid could not load (offline?). The diagram source is shown below.';
+          el.parentNode.insertBefore(note, el.nextSibling);
+        });
+        return;
+      }
+
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'loose',
+        theme: 'base',
+        themeVariables: {
+          fontFamily: 'Nunito, Avenir Next, Segoe UI, system-ui, sans-serif',
+          fontSize: '14px',
+          primaryColor: '#F1DAC4',
+          primaryTextColor: '#0D0C1D',
+          primaryBorderColor: '#214E34',
+          lineColor: '#5C7457',
+          secondaryColor: '#EEE4D6',
+          tertiaryColor: '#FFFFFF',
+          background: '#FFFFFF',
+          mainBkg: '#FFF9F2',
+          nodeBorder: '#214E34',
+          clusterBkg: '#F7EEE4',
+          clusterBorder: '#754F44',
+          titleColor: '#0D0C1D',
+          edgeLabelBackground: '#FFF9F2',
+          actorBkg: '#F1DAC4',
+          actorBorder: '#214E34',
+          actorTextColor: '#0D0C1D',
+          signalColor: '#5C7457',
+          signalTextColor: '#0D0C1D',
+          labelBoxBkgColor: '#FFF9F2',
+          labelBoxBorderColor: '#754F44',
+          labelTextColor: '#0D0C1D',
+          loopTextColor: '#0D0C1D',
+          noteBkgColor: '#FFF3D6',
+          noteBorderColor: '#C9892B',
+          noteTextColor: '#0D0C1D',
+          activationBkgColor: '#E1EBDD',
+          activationBorderColor: '#214E34'
+        },
+        sequence: {
+          mirrorActors: false,
+          useMaxWidth: true,
+          wrap: true
+        },
+        flowchart: {
+          useMaxWidth: true,
+          htmlLabels: true,
+          curve: 'basis'
+        },
+        er: {
+          useMaxWidth: true
+        }
+      });
+
+      try {
+        await mermaid.run({ querySelector: 'pre.mermaid' });
+      } catch (error) {
+        console.error('Mermaid rendering error:', error);
+        document.querySelectorAll('pre.mermaid').forEach(function (el) {
+          if (!el.querySelector('svg')) {
+            var note = document.createElement('div');
+            note.className = 'mermaid-error';
+            note.style.display = 'block';
+            note.textContent = 'This diagram could not render automatically. Source:';
+            el.parentNode.insertBefore(note, el.nextSibling);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

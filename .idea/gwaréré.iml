@@ -2,16 +2,34 @@
 <module type="JAVA_MODULE" version="4">
   <component name="NewModuleRootManager" inherit-compiler-output="true">
     <exclude-output />
-    <content url="file://$MODULE_DIR$">
-      <excludeFolder url="file://$MODULE_DIR$/gwarere/.dart_tool" />
-      <excludeFolder url="file://$MODULE_DIR$/gwarere/.pub" />
-      <excludeFolder url="file://$MODULE_DIR$/gwarere/build" />
+    <content url="file://$MODULE_DIR$/gwarere/gwarere_client">
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_client/.dart_tool" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_client/.pub" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_client/build" />
+    </content>
+    <content url="file://$MODULE_DIR$/gwarere/gwarere_flutter">
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/android/app/src/main/java" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/android/app/src/main/kotlin" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/connectivity_plus/android/src/main/java" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/connectivity_plus/example/android/app/src/main/java" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/jni/android/src/main/java" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/jni/example/android/app/src/main/java" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/jni/example/android/app/src/main/kotlin/dev/dart" isTestSource="false" packagePrefix="com.github.dart_lang" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/jni/java/src/main/java" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/share_plus/android/src/main/kotlin" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/connectivity_plus/android/src/main/java" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/connectivity_plus/example/android/app/src/main/java" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/jni/android/src/main/java" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/jni/example/android/app/src/main/java" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/jni/example/android/app/src/main/kotlin/dev/dart" isTestSource="false" packagePrefix="com.github.dart_lang" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/jni/java/src/main/java" isTestSource="false" />
+      <sourceFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/share_plus/android/src/main/kotlin" isTestSource="false" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/.dart_tool" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/.pub" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/build" />
+      <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/audioplayers_linux/.dart_tool" />
+      <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/audioplayers_linux/.pub" />
+      <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/audioplayers_linux/build" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/connectivity_plus/.dart_tool" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/connectivity_plus/.pub" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/connectivity_plus/build" />
@@ -51,6 +69,9 @@
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/url_launcher_linux/example/.dart_tool" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/url_launcher_linux/example/.pub" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/linux/flutter/ephemeral/.plugin_symlinks/url_launcher_linux/example/build" />
+      <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/audioplayers_windows/.dart_tool" />
+      <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/audioplayers_windows/.pub" />
+      <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/audioplayers_windows/build" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/connectivity_plus/.dart_tool" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/connectivity_plus/.pub" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/connectivity_plus/build" />
@@ -90,6 +111,8 @@
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/url_launcher_windows/example/.dart_tool" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/url_launcher_windows/example/.pub" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_flutter/windows/flutter/ephemeral/.plugin_symlinks/url_launcher_windows/example/build" />
+    </content>
+    <content url="file://$MODULE_DIR$/gwarere/gwarere_server">
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_server/.dart_tool" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_server/.pub" />
       <excludeFolder url="file://$MODULE_DIR$/gwarere/gwarere_server/build" />
@@ -97,6 +120,6 @@
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />
     <orderEntry type="library" name="Dart SDK" level="project" />
-    <orderEntry type="library" name="Dart Packages" level="project" />
+    <orderEntry type="library" name="Flutter Plugins" level="project" />
   </component>
 </module>

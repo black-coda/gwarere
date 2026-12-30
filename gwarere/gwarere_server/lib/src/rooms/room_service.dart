@@ -144,6 +144,7 @@ class RoomService {
           transaction: transaction,
         );
 
+        // check if the user already exists in the room
         Player? existing;
         for (final player in players) {
           if (player.userId == userId) {
@@ -159,6 +160,10 @@ class RoomService {
               existing.character == cleanCharacter) {
             return (roomId: roomId, version: null);
           }
+
+          // if there is a change in the username or character then a new version
+          // is created and broadcasted
+
           await Player.db.updateRow(
             session,
             existing.copyWith(
@@ -168,6 +173,8 @@ class RoomService {
             transaction: transaction,
           );
         } else {
+          /// if the room is not in lobby stage, throw [RoomErrorCode.alreadyStarted]
+          /// 
           if (room.status != RoomStatus.lobby) {
             throw RoomException(
               code: RoomErrorCode.alreadyStarted,
@@ -278,10 +285,11 @@ class RoomService {
 
       await Player.db.deleteRow(session, leaver, transaction: transaction);
 
-      // The host owns the room: when they go, everyone else is let go with
-      // them rather than handed to a player who never asked to run it. The
-      // last member leaving does the same thing.
+      // The host owns the room: when they go, everyone else is removed from the room
+      //
+
       if (room.hostId == userId || remaining.isEmpty) {
+        // delete all rows in the db associated with the room
         await Player.db.deleteWhere(
           session,
           where: (t) => t.roomId.equals(roomId),
@@ -404,6 +412,7 @@ class RoomService {
   }) async {
     final now = _clock();
     final outcome = await session.db.transaction((transaction) async {
+      // two users can't simultaneously update the db => for go case we might implement this using Redis   
       final room = await _lockedRoom(session, roomId, transaction);
       await _memberIn(session, roomId, userId, transaction);
       if (room.status == RoomStatus.lobby) {

@@ -1,0 +1,1746 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gwaréré — How It Works</title>
+  <meta name="description" content="A visual guide to how Gwaréré runs: Flutter, Serverpod 4, Postgres, pure game engines, live room streams and reliable turn timers." />
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --cream: #F1DAC4;
+      --paper: #FFF9F2;
+      --white: #FFFFFF;
+      --ink: #0D0C1D;
+      --ink-soft: #3B3747;
+      --muted: #6E6572;
+      --spruce: #214E34;
+      --olive: #5C7457;
+      --mauve: #754F44;
+      --gold: #C9892B;
+      --line: rgba(13, 12, 29, 0.12);
+      --shadow: 0 18px 40px rgba(13, 12, 29, 0.10);
+      --radius: 24px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: "Nunito", "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+      --display: "Fredoka", "Nunito", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 24px;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 600px at 85% -10%, rgba(33, 78, 52, 0.18), transparent 60%),
+        radial-gradient(900px 500px at 0% 20%, rgba(117, 79, 68, 0.14), transparent 55%),
+        var(--cream);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--spruce); }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 0;
+      align-self: start;
+      height: 100vh;
+      overflow-y: auto;
+      padding: 28px 20px 40px;
+      background: rgba(255, 249, 242, 0.82);
+      border-right: 1px solid var(--line);
+      backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 26px;
+      padding: 0 6px;
+    }
+
+    .brand-mark {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: var(--cream);
+      background: linear-gradient(145deg, var(--spruce), var(--olive));
+      font-family: var(--display);
+      font-size: 22px;
+      font-weight: 700;
+      box-shadow: 0 8px 18px rgba(33, 78, 52, 0.28);
+    }
+
+    .brand strong {
+      display: block;
+      font-family: var(--display);
+      font-size: 18px;
+      line-height: 1.15;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .toc-title {
+      margin: 0 8px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--mauve);
+    }
+
+    .toc {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .toc a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 10px;
+      color: var(--ink-soft);
+      text-decoration: none;
+      font-size: 13.5px;
+      line-height: 1.35;
+    }
+
+    .toc a:hover { background: rgba(33, 78, 52, 0.08); color: var(--spruce); }
+
+    .toc a.sub {
+      padding-left: 24px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .toc a.sub:hover { color: var(--spruce); }
+
+    /* Main */
+    .main {
+      min-width: 0;
+      padding: 36px clamp(20px, 4vw, 64px) 90px;
+    }
+
+    .content {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: clamp(30px, 5vw, 56px);
+      margin-bottom: 34px;
+      border-radius: 32px;
+      color: var(--cream);
+      background:
+        radial-gradient(700px 300px at 100% 0%, rgba(92, 116, 87, 0.55), transparent 60%),
+        linear-gradient(135deg, #0D0C1D 0%, #173225 58%, #214E34 100%);
+      box-shadow: var(--shadow);
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      right: -90px;
+      bottom: -150px;
+      border-radius: 50%;
+      border: 42px solid rgba(241, 218, 196, 0.09);
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(241, 218, 196, 0.12);
+      border: 1px solid rgba(241, 218, 196, 0.22);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.10em;
+      text-transform: uppercase;
+    }
+
+    .hero h1 {
+      position: relative;
+      z-index: 1;
+      margin: 18px 0 12px;
+      font-family: var(--display);
+      font-size: clamp(34px, 5vw, 58px);
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      color: #FFF9F2;
+    }
+
+    .hero p {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0;
+      font-size: clamp(15px, 1.8vw, 18px);
+      color: rgba(241, 218, 196, 0.86);
+    }
+
+    .hero-badges {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 24px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(241, 218, 196, 0.20);
+      color: #FFF9F2;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    section {
+      margin: 0 0 34px;
+    }
+
+    .card {
+      padding: clamp(20px, 3vw, 34px);
+      border-radius: var(--radius);
+      background: rgba(255, 250, 245, 0.92);
+      border: 1px solid rgba(13, 12, 29, 0.08);
+      box-shadow: 0 10px 30px rgba(13, 12, 29, 0.06);
+    }
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 14px;
+      font-family: var(--display);
+      font-size: clamp(24px, 3vw, 32px);
+      line-height: 1.15;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    h2 .num {
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--spruce);
+      color: var(--cream);
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 6px 14px rgba(33, 78, 52, 0.22);
+    }
+
+    h3 {
+      margin: 28px 0 10px;
+      font-family: var(--display);
+      font-size: 20px;
+      line-height: 1.25;
+      color: var(--spruce);
+    }
+
+    h3:first-child { margin-top: 0; }
+
+    h4 {
+      margin: 20px 0 8px;
+      font-size: 15px;
+      color: var(--mauve);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    p { margin: 0 0 12px; }
+
+    .lead {
+      font-size: 16.5px;
+      color: var(--ink-soft);
+    }
+
+    .muted { color: var(--muted); }
+
+    ul, ol {
+      margin: 0 0 14px;
+      padding-left: 22px;
+    }
+
+    li { margin-bottom: 5px; }
+
+    code {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(33, 78, 52, 0.09);
+      color: #173b27;
+      font-family: var(--mono);
+      font-size: 0.87em;
+      word-break: break-word;
+    }
+
+    pre {
+      margin: 12px 0 16px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: #141424;
+      color: #F6EFE7;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    pre code {
+      padding: 0;
+      background: transparent;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    /* Mermaid diagram cards */
+    .diagram-wrap {
+      margin: 18px 0 20px;
+      padding: 18px;
+      border-radius: 20px;
+      background: #FFFFFF;
+      border: 1px solid rgba(13, 12, 29, 0.08);
+      box-shadow: 0 8px 22px rgba(13, 12, 29, 0.05);
+      overflow-x: auto;
+    }
+
+    .diagram-wrap .caption {
+      margin: 0 0 10px;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--mauve);
+    }
+
+    pre.mermaid {
+      margin: 0;
+      padding: 0;
+      background: transparent;
+      border: 0;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    pre.mermaid svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* Tables */
+    .table-wrap {
+      margin: 14px 0 18px;
+      overflow-x: auto;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      background: rgba(33, 78, 52, 0.07);
+      color: var(--spruce);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    td code { white-space: nowrap; }
+
+    /* Callouts */
+    .callout {
+      margin: 16px 0;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(33, 78, 52, 0.16);
+      background: rgba(33, 78, 52, 0.07);
+      font-size: 14px;
+    }
+
+    .callout strong { color: var(--spruce); }
+
+    .callout.warn {
+      border-color: rgba(201, 137, 43, 0.28);
+      background: rgba(201, 137, 43, 0.10);
+    }
+
+    .callout.warn strong { color: #875a14; }
+
+    .callout.mauve {
+      border-color: rgba(117, 79, 68, 0.22);
+      background: rgba(117, 79, 68, 0.09);
+    }
+
+    .callout.mauve strong { color: var(--mauve); }
+
+    .callout p:last-child { margin-bottom: 0; }
+
+    /* Grid cards */
+    .grid {
+      display: grid;
+      gap: 14px;
+      margin: 16px 0;
+    }
+
+    .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .mini-card {
+      padding: 16px 17px;
+      border-radius: 16px;
+      background: #fff;
+      border: 1px solid var(--line);
+      box-shadow: 0 4px 12px rgba(13, 12, 29, 0.035);
+    }
+
+    .mini-card h4 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      color: var(--spruce);
+    }
+
+    .mini-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 8px 0 14px;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--spruce);
+      background: rgba(33, 78, 52, 0.09);
+      border: 1px solid rgba(33, 78, 52, 0.14);
+    }
+
+    .pill.mauve {
+      color: var(--mauve);
+      background: rgba(117, 79, 68, 0.09);
+      border-color: rgba(117, 79, 68, 0.15);
+    }
+
+    .steps {
+      counter-reset: step;
+      list-style: none;
+      padding: 0;
+      margin: 14px 0 18px;
+    }
+
+    .steps li {
+      counter-increment: step;
+      position: relative;
+      padding: 0 0 14px 44px;
+      margin: 0;
+    }
+
+    .steps li::before {
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: rgba(33, 78, 52, 0.12);
+      color: var(--spruce);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .steps li::after {
+      content: "";
+      position: absolute;
+      left: 13.5px;
+      top: 30px;
+      bottom: 2px;
+      width: 1px;
+      background: rgba(33, 78, 52, 0.18);
+    }
+
+    .steps li:last-child::after { display: none; }
+
+    .footer-note {
+      margin-top: 30px;
+      padding: 18px 20px;
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .mermaid-error {
+      display: none;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(201, 137, 43, 0.12);
+      border: 1px solid rgba(201, 137, 43, 0.3);
+      font-size: 13px;
+      color: #7d5210;
+    }
+
+    /* Responsive */
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        padding: 18px 20px;
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand { margin-bottom: 14px; }
+      .toc {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .toc a {
+        padding: 5px 9px;
+        background: rgba(33, 78, 52, 0.06);
+        font-size: 12px;
+      }
+      .toc a.sub { padding-left: 9px; }
+      .main { padding-top: 24px; }
+      .grid.two, .grid.three { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 620px) {
+      .hero { border-radius: 24px; }
+      .card { border-radius: 20px; }
+      th, td { padding: 9px 10px; font-size: 12.5px; }
+      pre { font-size: 12px; }
+      .diagram-wrap { padding: 10px; border-radius: 16px; }
+      .diagram-wrap pre.mermaid { font-size: 12px; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .layout { display: block; }
+      .sidebar { display: none; }
+      .main { padding: 0; }
+      .card, .hero, .diagram-wrap { box-shadow: none; break-inside: avoid; }
+      pre.mermaid { overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Table of contents">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">G</div>
+        <div>
+          <strong>Gwaréré</strong>
+          <span>How it works</span>
+        </div>
+      </div>
+      <p class="toc-title">On this page</p>
+      <nav class="toc">
+        <a href="#overview">Overview</a>
+        <a href="#running">Running the app</a>
+        <a href="#architecture">Big picture</a>
+        <a href="#backend">Backend deep dive</a>
+        <a class="sub" href="#request-lifecycle">Request lifecycle</a>
+        <a class="sub" href="#auth">Authentication</a>
+        <a class="sub" href="#room-rules">Room rules and membership</a>
+        <a class="sub" href="#live-updates">Live updates</a>
+        <a class="sub" href="#data-model">Data model</a>
+        <a class="sub" href="#engines">Game engines</a>
+        <a class="sub" href="#npat">NPAT rules and phases</a>
+        <a class="sub" href="#timers">Timers and deadlines</a>
+        <a class="sub" href="#codegen">Codegen and migrations</a>
+        <a href="#flutter">Flutter app</a>
+        <a class="sub" href="#flutter-startup">Startup and session</a>
+        <a class="sub" href="#room-bloc">RoomBloc and reconnects</a>
+        <a class="sub" href="#npat-screen">NPAT screen</a>
+        <a class="sub" href="#characters">Characters and UI</a>
+        <a href="#testing">Tests and CI</a>
+        <a href="#production">Production notes</a>
+        <a href="#reference">Quick reference</a>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <div class="content">
+        <header class="hero">
+          <div class="hero-kicker">Architecture guide · Serverpod 4 · Flutter · Postgres</div>
+          <h1>How Gwaréré runs</h1>
+          <p>
+            Gwaréré is a same-room party game app. Each player uses their own phone,
+            but the server owns the truth: rooms, players, game state, scores and
+            timers. Phones send small actions and receive a fresh, personalized
+            <code>RoomView</code> over a live stream.
+          </p>
+          <div class="hero-badges">
+            <span class="badge">Flutter + Bloc</span>
+            <span class="badge">Serverpod 4</span>
+            <span class="badge">PostgreSQL</span>
+            <span class="badge">Pure Dart game engines</span>
+            <span class="badge">Streaming room views</span>
+            <span class="badge">Future-call timers</span>
+          </div>
+        </header>
+
+        <!-- ============================================================ -->
+        <section id="overview" class="card">
+          <h2><span class="num">1</span>Overview</h2>
+          <p class="lead">
+            Gwaréré is split into three packages generated/managed by Serverpod.
+            Everything that matters for fairness lives on the server; the Flutter
+            app is a presentation and input layer.
+          </p>
+
+          <div class="grid three">
+            <div class="mini-card">
+              <h4>gwarere_server/</h4>
+              <p>
+                Serverpod 4 backend. Thin HTTP/WebSocket endpoints, <code>RoomService</code>,
+                pure game engines in <code>lib/src/games/</code>, auth endpoints,
+                timers and the database schema/migrations.
+              </p>
+            </div>
+            <div class="mini-card">
+              <h4>gwarere_client/</h4>
+              <p>
+                Generated Dart client and shared protocol models. Never edited by hand.
+                Imported by the Flutter app to call endpoints and stream room updates.
+              </p>
+            </div>
+            <div class="mini-card">
+              <h4>gwarere_flutter/</h4>
+              <p>
+                The cross-platform Flutter app: session/onboarding, Home, Join, Lobby
+                and the NPAT game UI. Blocs own UI state; repositories wrap the client.
+              </p>
+            </div>
+          </div>
+
+          <div class="diagram-wrap">
+            <p class="caption">System overview</p>
+            <pre class="mermaid">
+flowchart LR
+  subgraph Phones["Players' phones (Flutter)"]
+    UI["Screens and widgets"]
+    Blocs["SessionCubit · RoomBloc · NpatBloc"]
+    Repo["RoomRepository / SessionRepository"]
+    Client["Generated Serverpod client"]
+    UI --> Blocs --> Repo --> Client
+  end
+
+  subgraph Server["Serverpod server (Dart)"]
+    Auth["Auth endpoints<br/>anonymousIdp · jwtRefresh"]
+    Endpoint["RoomEndpoint<br/>thin, requireLogin"]
+    Service["RoomService<br/>transactions · locks · versions · views"]
+    Registry["GameRegistry"]
+    Npat["NpatEngine<br/>pure rules"]
+    Timer["Future call scheduler<br/>RoundDeadline"]
+    Channel["Message channel<br/>RoomChanged on room_id"]
+    Endpoint --> Service
+    Service --> Registry --> Npat
+    Service --> Timer
+    Service --> Channel
+  end
+
+  DB[("PostgreSQL<br/>room · player · round<br/>future_call · auth")]
+  Auth --> DB
+  Service --> DB
+  Timer --> Service
+  Client <-->|"HTTP calls: create, join, act, start, next, leave"| Endpoint
+  Client <-->|"WebSocket stream: watchRoom"| Service
+  Service -->|"per-watcher RoomView"| Client
+  Client -->|"auth tokens + JWT"| Auth
+
+  classDef phone fill:#F1DAC4,stroke:#754F44,color:#0D0C1D
+  classDef server fill:#214E34,stroke:#0D0C1D,color:#F1DAC4
+  classDef db fill:#5C7457,stroke:#0D0C1D,color:#FFFFFF
+  class UI,Blocs,Repo,Client phone
+  class Auth,Endpoint,Service,Registry,Npat,Timer,Channel server
+  class DB db
+            </pre>
+          </div>
+
+          <div class="callout">
+            <strong>Core idea:</strong> the phone never decides who won, whose turn it is,
+            or what other players answered. It sends an action; the server validates it,
+            runs the pure game engine in a transaction, saves the new state, bumps the
+            room version, and broadcasts a wake-up so every phone reloads its own view.
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="running" class="card">
+          <h2><span class="num">2</span>Running the app</h2>
+          <p class="lead">
+            The normal development workflow is the Serverpod runner. It manages the local
+            server, the managed Postgres instance, incremental code generation, hot reload,
+            and the companion Flutter app.
+          </p>
+
+          <ol class="steps">
+            <li>
+              <strong>Serve the stack.</strong> From <code>gwarere_server/</code>, run
+              <code>serverpod start</code>. The runner starts the API server on port 8080
+              (Insights on 8081), opens the local database configured by
+              <code>config/development.yaml</code>, and watches Dart/model changes.
+            </li>
+            <li>
+              <strong>Launch the Flutter app.</strong> <code>gwarere_server/pubspec.yaml</code>
+              declares a companion app with <code>auto_launch: true</code> from
+              <code>../gwarere_flutter</code> at <code>lib/driver.dart</code>. When the
+              runner is attached, it launches the app automatically. The runner can also
+              run the server background process while you attach to it interactively.
+            </li>
+            <li>
+              <strong>Connect to the API.</strong> The app reads its server URL from
+              <code>gwarere_flutter/assets/config.json</code>:
+              <code>{"apiUrl": "http://localhost:8080"}</code>, or defaults to localhost.
+              On a physical phone use your computer's LAN IP via
+              <code>--dart-define=SERVER_URL=http://192.168.x.x:8080</code>.
+            </li>
+            <li>
+              <strong>Iterate.</strong> The Serverpod runner incrementally regenerates code
+              and hot-reloads the server and Flutter app as files change. After model changes
+              create and apply a migration; hot restart when code changes cannot hot-reload
+              (for example future-call registration changes, which need a runner stop/start).
+            </li>
+            <li>
+              <strong>Test without Docker.</strong> <code>dart test</code> in
+              <code>gwarere_server/</code> uses <code>config/test.yaml</code>, which points
+              Serverpod at an embedded PostgreSQL data directory under
+              <code>.serverpod/test/pgdata</code> with ephemeral ports. Flutter tests run
+              with <code>flutter test</code> in <code>gwarere_flutter/</code>.
+            </li>
+          </ol>
+
+          <h3>Common commands</h3>
+          <pre><code># Run the stack locally (server + companion Flutter app)
+cd gwarere_server
+serverpod start
+
+# Or manage the background runner non-interactively
+serverpod runner start
+serverpod runner status
+serverpod runner stop      # only when needed; required before restart when future calls change
+
+# API / client static checks
+dart analyze
+dart format
+
+# Backend tests (embedded Postgres, no Docker)
+cd gwarere_server &amp;&amp; dart test
+
+# Flutter app checks and tests
+cd gwarere_flutter
+flutter analyze
+flutter test
+
+# Run on a device against a LAN server
+flutter run --dart-define=SERVER_URL=http://192.168.1.20:8080
+
+# Production web build copied into the server's web/app directory
+# (also exposed as Serverpod script "flutter_build")
+flutter build web --base-href / --output ../gwarere_server/web/app</code></pre>
+
+          <div class="callout warn">
+            <strong>Generated code:</strong> <code>gwarere_server/lib/src/generated/</code>
+            and the whole <code>gwarere_client/</code> package are rewritten by Serverpod
+            code generation. Change <code>.spy.yaml</code> models, endpoints or
+            <code>lib/server.dart</code> instead, then let the tooling regenerate.
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="architecture" class="card">
+          <h2><span class="num">3</span>The big picture</h2>
+          <p class="lead">
+            There are two directions of traffic: commands go phone → server, and state
+            snapshots come server → phone. The server is the only writer to the database.
+          </p>
+
+          <div class="diagram-wrap">
+            <p class="caption">Command path vs. state path</p>
+            <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant P1 as Phone A (host)
+  participant P2 as Phone B (guest)
+  participant API as RoomEndpoint
+  participant SVC as RoomService
+  participant DB as PostgreSQL
+  participant MSG as Serverpod messages
+  participant ENG as NpatEngine
+
+  P1->>API: act(roomId, SubmitAnswers)
+  API->>SVC: act(userId from session, action)
+  SVC->>DB: BEGIN + lock room row (FOR UPDATE)
+  SVC->>DB: read latest Round.stateJson
+  SVC->>ENG: apply(state, userId, action)
+  ENG-->>SVC: new pure state
+  SVC->>DB: update Round + bump Room.version, COMMIT
+  SVC->>MSG: post RoomChanged(version) on room_roomId
+  MSG-->>SVC: wake watchers
+  par Each watcher asks for its own view
+    SVC->>DB: load room, players, latest round
+    SVC->>ENG: viewFor(state, watcherId)
+    SVC-->>P1: RoomView (live stream event)
+    SVC-->>P2: RoomView (different secrets hidden)
+  end
+            </pre>
+          </div>
+
+          <p>
+            <code>watchRoom</code> is a Serverpod streaming endpoint. The first item is
+            always a full current snapshot, so reconnecting needs no special server logic:
+            the client simply opens the stream again and receives the present state.
+          </p>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="backend" class="card">
+          <h2><span class="num">4</span>Backend deep dive</h2>
+          <p class="lead">
+            The backend is deliberately small and boring in the places that matter:
+            thin endpoints, one service that owns every room mutation, a transaction +
+            row lock around every change, pure game engines, and database-backed timers.
+          </p>
+
+          <h3 id="request-lifecycle">Request lifecycle and write model</h3>
+          <p>
+            <code>RoomEndpoint</code> extends Serverpod's <code>Endpoint</code> and sets
+            <code>requireLogin = true</code>. Every method pulls the user id from
+            <code>session.authenticated!.userIdentifier</code> — never from a client
+            parameter — and forwards to <code>RoomService</code>. The endpoint layer stays
+            thin; all rules, authorization, and persistence live in the service.
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Endpoint</th><th>Who can call</th><th>What it does</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>createRoom(name, gameId, duplicatePoints, character)</code></td><td>Any signed-in user</td><td>Validates input, generates a unique 4-letter code with retry, inserts <code>Room</code> + host <code>Player</code>, returns room id and code.</td></tr>
+                <tr><td><code>joinRoom(code, name, character)</code></td><td>Any signed-in user</td><td>Normalizes code, rate-limits failures, locks room, inserts or updates the player (rejoin is idempotent), bumps version, announces.</td></tr>
+                <tr><td><code>watchRoom(roomId)</code></td><td>Room member</td><td>Streams <code>RoomView</code>: current snapshot first, then one fresh view for every announced change.</td></tr>
+                <tr><td><code>leaveRoom(roomId)</code></td><td>Room member</td><td>Removes player; host or last member deletes the room, its rounds and all players.</td></tr>
+                <tr><td><code>startGame(roomId)</code></td><td>Host only, lobby</td><td>Runs <code>engine.start</code>, inserts round 1, sets room <code>playing</code>, schedules first deadline.</td></tr>
+                <tr><td><code>act(roomId, action)</code></td><td>Room member, playing</td><td>Runs <code>engine.apply</code>; saves state; awards points on phase change; may finish room; reschedules timer.</td></tr>
+                <tr><td><code>nextRound(roomId)</code></td><td>Host only, results phase</td><td>Runs <code>engine.nextRound</code>, inserts next round row, schedules its deadline.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>Every room-changing method follows the same invariant:</p>
+
+          <div class="diagram-wrap">
+            <p class="caption">The RoomService write pattern</p>
+            <pre class="mermaid">
+flowchart TD
+  A["Receive validated call<br/>userId from session"] --> B["BEGIN transaction"]
+  B --> C["SELECT room FOR UPDATE<br/>(serializes concurrent moves)"]
+  C --> D{"Member? Host?<br/>Status allowed?"}
+  D -- no --> X["Throw RoomException<br/>(friendly code + message)"]
+  X --> R["Rollback"]
+  D -- yes --> E["Load latest Round<br/>decode stateJson with engine"]
+  E --> F["Run pure engine step<br/>start · apply · nextRound · onTimeout"]
+  F --> G["Encode new state<br/>update Round row"]
+  G --> H{"Phase changed?"}
+  H -- yes --> I["Award round points<br/>and compute next deadline"]
+  H -- no --> J["Keep existing deadline"]
+  I --> K["Update Room<br/>version + 1<br/>status may become finished"]
+  J --> K
+  K --> L["COMMIT"]
+  L --> M["Post RoomChanged on<br/>room_roomId channel"]
+  L --> N["Schedule/cancel future call<br/>identifier room_timer_roomId"]
+  M --> O["Watchers reload personal RoomView"]
+            </pre>
+          </div>
+
+          <ul>
+            <li><strong>Serialization:</strong> locking the room row with <code>FOR UPDATE</code> prevents two simultaneous answers, votes or timeouts from overwriting each other.</li>
+            <li><strong>Optimistic version for clients:</strong> every successful change increments <code>Room.version</code>. Clients can distinguish fresh views and tests can assert change counts.</li>
+            <li><strong>Announce after commit:</strong> watchers are only woken after the transaction commits, so the view they load sees committed data.</li>
+            <li><strong>No-op steps don't broadcast:</strong> if an action produces the same encoded state (for example a duplicate resubmission), <code>act</code> returns without bumping version or announcing.</li>
+          </ul>
+
+          <h3 id="auth">Authentication and identity</h3>
+          <p>
+            There is no login form. On first launch the Flutter app calls the anonymous
+            identity provider and stores the returned session on the device through
+            Serverpod's auth session manager. On later launches it restores that session.
+            The auth user id (a UUID string) is the stable identity used everywhere in the
+            room tables as <code>Player.userId</code>.
+          </p>
+
+          <div class="diagram-wrap">
+            <p class="caption">First launch and restore</p>
+            <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant App as Flutter app
+  participant Gate as SessionGate / SessionCubit
+  participant Repo as ClientSessionRepository
+  participant Auth as Serverpod auth modules
+  participant Store as Device storage
+
+  App->>Gate: start()
+  Gate->>Repo: restore()
+  Repo->>Auth: client.auth.initialize()
+  Auth->>Store: read stored session
+  alt Stored session exists
+    Auth-->>Repo: authInfo with authUserId
+    Repo-->>Gate: userId
+  else First launch / signed out
+    Repo->>Auth: client.anonymousIdp.login()
+    Auth-->>Repo: auth response (tokens)
+    Repo->>Auth: client.auth.updateSignedInUser(auth)
+    Repo-->>Gate: userId
+  end
+  Gate->>Store: read local name, character, onboarding progress
+  Gate-->>App: SessionSignedIn(userId, name, character, ...)
+            </pre>
+          </div>
+
+          <p>
+            On the server, <code>AnonymousIdpEndpoint</code> and
+            <code>JwtRefreshEndpoint</code> simply subclass the Serverpod auth base
+            endpoints. The server config initializes JWT token management with
+            <code>JwtConfigFromPasswords()</code> and anonymous sign-in with
+            <code>AnonymousIdpConfig()</code>. Every room endpoint requires a valid
+            authenticated session.
+          </p>
+
+          <h3 id="room-rules">Room rules, validation and membership</h3>
+          <p>
+            <code>RoomRules</code> is the single source of shared constants and validation:
+          </p>
+          <div class="pill-row">
+            <span class="pill">4-letter code</span>
+            <span class="pill">No I or O in codes</span>
+            <span class="pill">Name 1–20 runes</span>
+            <span class="pill">11 characters</span>
+            <span class="pill">Duplicate points 5 / 0 / -5</span>
+            <span class="pill">10 failed joins / minute</span>
+          </div>
+          <ul>
+            <li><strong>Room codes</strong> use <code>ABCDEFGHJKLMNPQRSTUVWXYZ</code> (no easily confused I/O). A collision on the unique code index is retried up to 12 times; any non-collision database error is rethrown immediately.</li>
+            <li><strong>Names</strong> are trimmed and whitespace-collapsed, validated by rune length (so Yoruba/Igbo diacritics are handled correctly).</li>
+            <li><strong>Characters</strong> are one of the 11 wobbo names; stored normalized lowercase. Existing rows migrate safely to <code>'ada'</code>.</li>
+            <li><strong>Rejoining</strong> an existing room updates name and/or character only when changed. If both match, it returns the room id without bumping the room version or broadcasting.</li>
+            <li><strong>Joining a started room</strong> is rejected unless the user is already a member — reconnecting players still get back in.</li>
+            <li><strong>Join attempts</strong> are rate-limited per user in an in-memory sliding window (10 failures per minute) to slow code guessing. This lives in <code>JoinAttemptLimiter</code> and is intentionally single-server for now.</li>
+            <li><strong>Host leaving</strong> closes the room for everyone: all players, rounds and the room row are deleted, causing other watchers to be let go. A guest leaving only removes them; the last member leaving deletes the room.</li>
+          </ul>
+
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Room lifecycle</h4>
+              <p><code>lobby</code> → <code>playing</code> → <code>finished</code>. The transition to <code>finished</code> happens when the game engine reports the game is over after a round's results are reached.</p>
+            </div>
+            <div class="mini-card">
+              <h4>Error contract</h4>
+              <p>Service and engine rule failures become <code>RoomException</code> with a <code>RoomErrorCode</code> (<code>invalidInput</code>, <code>roomNotFound</code>, <code>notMember</code>, <code>alreadyStarted</code>, <code>rateLimited</code>, <code>notAllowed</code>) and player-facing wording. Flutter maps those to friendly UI notices.</p>
+            </div>
+          </div>
+
+          <div class="diagram-wrap">
+            <p class="caption">Room status and membership transitions</p>
+            <pre class="mermaid">
+stateDiagram-v2
+  [*] --> lobby: createRoom / joinRoom
+  lobby --> lobby: join / rejoin / leave guest
+  lobby --> playing: host startGame, engine needs min players
+  playing --> playing: act / timeout / nextRound
+  playing --> finished: final results reached
+  lobby --> [*]: host or last member leaves, room + players + rounds deleted
+  playing --> [*]: host or last member leaves
+  finished --> [*]: host or last member leaves
+            </pre>
+          </div>
+
+          <h3 id="live-updates">Live updates: rooms, channels and per-watcher views</h3>
+          <p>
+            <code>watchRoom</code> is the heart of the realtime experience. It is an
+            <code>async*</code> stream inside <code>RoomService</code>:
+          </p>
+          <ol>
+            <li>Verify the caller is currently a member of the room.</li>
+            <li>Subscribe to the room's Serverpod message channel, named <code>room_&lt;roomId&gt;</code>, for internal <code>RoomChanged</code> events.</li>
+            <li>Build and yield the caller's current <code>RoomView</code> immediately — this is the snapshot/reconnect behavior.</li>
+            <li>For each incoming <code>RoomChanged</code>, rebuild <code>viewFor(roomId, callerId)</code> and yield it. If the caller is no longer a member or the room is gone, end the stream cleanly.</li>
+          </ol>
+
+          <div class="diagram-wrap">
+            <p class="caption">Two watchers receive personalized snapshots from one change</p>
+            <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant A as Host stream
+  participant B as Guest stream
+  participant MSG as channel room_7
+  participant SVC as RoomService
+  participant DB as Postgres
+  participant E as NpatEngine
+
+  A->>SVC: watchRoom(roomId = 7)
+  SVC->>DB: requireMember + load snapshot
+  SVC->>E: viewFor(state, hostId)
+  SVC-->>A: RoomView snapshot 1 (initial snapshot)
+  B->>SVC: watchRoom(roomId = 7)
+  SVC->>DB: requireMember + load snapshot
+  SVC->>E: viewFor(state, guestId)
+  SVC-->>B: RoomView snapshot 1 (initial snapshot)
+
+  Note over MSG: A change commits, then RoomChanged is posted
+  MSG-->>SVC: wake host stream
+  SVC->>DB: load latest room, players, round
+  SVC->>E: viewFor(state, hostId)
+  SVC-->>A: host-specific RoomView snapshot 2
+  MSG-->>SVC: wake guest stream
+  SVC->>DB: load latest room, players, round
+  SVC->>E: viewFor(state, guestId)
+  SVC-->>B: guest-specific RoomView snapshot 2
+            </pre>
+          </div>
+
+          <p>
+            <strong>Why per-watcher views matter:</strong> during NPAT's answering phase,
+            <code>viewFor</code> returns the reader's own submitted answers but no one
+            else's. In review and results, everyone sees the board, but <code>yourVote</code>
+            is calculated for the specific reader. Two people watching the same room can
+            therefore receive different JSON from the same underlying state.
+          </p>
+
+          <h3 id="data-model">Data model and schema</h3>
+          <p>
+            Only three domain tables are needed for all online games. A new round inserts a
+            new <code>Round</code> row; all game-specific details live in
+            <code>Round.stateJson</code>, so adding a game does not require a new table.
+            Serverpod's auth modules add their own managed tables; <code>Player.userId</code>
+            is logically the auth user id, not a foreign key into a hand-written table.
+          </p>
+
+          <div class="diagram-wrap">
+            <p class="caption">Entity relationship diagram</p>
+            <pre class="mermaid">
+erDiagram
+  ROOM ||--o{ PLAYER : contains
+  ROOM ||--o{ ROUND : has
+  ROOM ||--o{ FUTURE_CALL : "timer payload references"
+  PLAYER }o--|| AUTH_USER : "logical userId"
+
+  ROOM {
+    bigint id PK
+    text code UK "4-letter room code"
+    text hostId "auth user id"
+    text status "lobby | playing | finished"
+    text gameId "npat"
+    bigint duplicatePoints "5 | 0 | -5"
+    bigint version "bumped on every change"
+  }
+
+  PLAYER {
+    bigint id PK
+    bigint roomId FK
+    text userId "unique per room"
+    text name "1-20 runes"
+    text character "default ada"
+    bigint score "persistent total"
+  }
+
+  ROUND {
+    bigint id PK
+    bigint roomId FK
+    bigint number "1..5 for NPAT"
+    text stateJson "encoded NpatState"
+    timestamptz deadline "null in results"
+  }
+
+  AUTH_USER {
+    text id PK "UUID from auth module"
+  }
+
+  FUTURE_CALL {
+    text identifier "room_timer_roomId"
+    timestamptz time "persisted deadline"
+    text payload "RoundDeadline JSON"
+  }
+            </pre>
+          </div>
+
+          <div class="callout">
+            <strong>Indexes and constraints:</strong> <code>room.code</code> is unique;
+            <code>(player.roomId, player.userId)</code> is unique so one account appears
+            once per room; <code>player.roomId</code> and <code>round.roomId</code> are
+            foreign keys to <code>room.id</code>, and deleting a room deletes its rounds
+            and players through service code.
+          </div>
+
+          <p><strong>Wire/service models (not tables):</strong></p>
+          <ul>
+            <li><code>RoomView</code> — everything one member may see: room metadata, all <code>PlayerView</code>s (including each player's chosen <code>character</code> and score), status, phase, round number, server-computed <code>secondsLeft</code>, the player-specific <code>gameView</code>, and <code>version</code>.</li>
+            <li><code>CreatedRoom</code> — <code>roomId</code> + <code>code</code> returned after create.</li>
+            <li><code>RoomChanged</code> — server-only internal wake-up message carrying a version.</li>
+            <li><code>RoundDeadline</code> — server-only payload for the future call: room id, expected round number, expected phase.</li>
+            <li>Sealed <code>GameView</code> and <code>PlayerAction</code> — generated protocol base classes so Dart switches must handle every game's concrete types.</li>
+          </ul>
+
+          <h3 id="engines">Game engines: pure rules, no I/O</h3>
+          <p>
+            Games live in <code>lib/src/games/</code> behind
+            <code>GameEngine&lt;S&gt;</code>. An engine never imports <code>Session</code>,
+            never touches the database, never reads the wall clock and never uses global
+            randomness. It takes state + input and returns new state (or throws a
+            <code>GameRuleException</code> with a readable message). That makes rules
+            deterministic and easy to unit test.
+          </p>
+
+          <pre><code>abstract interface class GameEngine&lt;S extends Object&gt; {
+  String get id;
+  int get minPlayers;
+
+  S start(GameContext context);
+  S nextRound(S state, GameContext context);
+  S apply(S state, String playerId, PlayerAction action);
+  S onTimeout(S state);
+  GameView viewFor(S state, String playerId);
+
+  Map&lt;String, dynamic&gt; encode(S state);
+  S decode(Map&lt;String, dynamic&gt; json);
+
+  String phaseOf(S state);
+  int roundNumberOf(S state);
+  Duration? phaseDuration(S state);
+  Map&lt;String, int&gt; roundPoints(S state);
+  bool isGameOver(S state);
+}</code></pre>
+
+          <p>
+            <code>GameContext</code> supplies the player ids in join order, the room's
+            <code>duplicatePoints</code> setting, and a server-owned <code>Random</code>.
+            <code>GameRegistry.defaults()</code> currently registers only
+            <code>NpatEngine</code> under id <code>npat</code>. The registry is the lookup
+            used by <code>RoomService</code> for every start/act/timeout/view operation.
+          </p>
+
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Deterministic persistence</h4>
+              <p><code>encode</code>/<code>decode</code> round-trip engine state to JSON stored in <code>Round.stateJson</code>. After a server restart or reconnect, nothing is kept in memory — the latest round row reconstructs everything.</p>
+            </div>
+            <div class="mini-card">
+              <h4>Server-side time</h4>
+              <p><code>phaseDuration</code> tells the service how long a phase lasts. The service writes an absolute <code>deadline</code> into the round and schedules a future call, so game rules never depend on phone clocks.</p>
+            </div>
+          </div>
+
+          <h3 id="npat">Name Place Animal Thing (NPAT): rules and phases</h3>
+          <p>
+            NPAT is a 2+ player, 5-round game. Each round uses a letter the room has not
+            used yet, players write four answers starting with that letter, everyone reviews
+            and votes, then the server scores the round.
+          </p>
+
+          <div class="diagram-wrap">
+            <p class="caption">NPAT round state machine</p>
+            <pre class="mermaid">
+stateDiagram-v2
+  [*] --> answering: start / nextRound, pick unused letter, 90s deadline
+  answering --> answering: SubmitAnswers, replace own answers
+  answering --> review: everyone submitted or 90s timeout
+  review --> review: VoteAnswer (changeable), FinishReview marks player done
+  review --> results: everyone finished review or 60s timeout
+  results --> [*]: host nextRound and round < 5
+  results --> [*]: round 5 reached, room status finished
+            </pre>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Phase</th><th>Duration</th><th>Who can do what</th><th>What other players see</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>answering</code></td>
+                  <td>90 s</td>
+                  <td>Each player can submit or replace four answers (name, place, animal, thing). Answers are cleaned: trimmed, whitespace-collapsed, non-empty must start with the round letter, max 40 runes.</td>
+                  <td>No one's answers, including their own, except the reader's own submitted <code>ownAnswers</code>; waiting screen shows who has submitted via <code>donePlayerIds</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>review</code></td>
+                  <td>60 s</td>
+                  <td>Non-authors vote keep/remove on non-blank answers. Own answers cannot be voted on. Votes can change until the player sends <code>FinishReview</code>; finished players cannot vote further.</td>
+                  <td>The whole board, each answer's reject vote count, and the reader's own <code>yourVote</code>; <code>donePlayerIds</code> lists players done reviewing.</td>
+                </tr>
+                <tr>
+                  <td><code>results</code></td>
+                  <td>Until host clicks next</td>
+                  <td>No moves. Host can start the next round until round 5 is done.</td>
+                  <td>Every answer with status <code>unique</code>, <code>shared</code>, <code>rejected</code> or <code>blank</code>, its points, and each player's <code>roundPoints</code>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h4>Scoring and voting details</h4>
+          <ul>
+            <li><strong>Reject threshold:</strong> <code>otherPlayers ~/ 2 + 1</code> where <code>otherPlayers = max(0, playerCount - 1)</code>. With 2 players, 1 vote from the other player rejects; with 3 players, 2 votes are needed.</li>
+            <li><strong>Rejected answers</strong> score 0 and are removed from duplicate grouping. Blank answers also score 0 and cannot be voted on.</li>
+            <li><strong>Unique answers</strong> score <code>10</code>. <strong>Shared answers</strong> (same normalized text, case-insensitive) score the room's <code>duplicatePoints</code> setting: <code>5</code>, <code>0</code> or <code>-5</code>.</li>
+            <li><strong>Round points</strong> are computed only when the round enters <code>results</code>. The engine exposes them via <code>roundPoints</code>; <code>RoomService</code> adds each player's amount to their persistent <code>Player.score</code> once, on that phase transition.</li>
+            <li><strong>Game over</strong> when <code>phase == results</code> and <code>roundNumber &gt;= totalRounds</code> (5). The room status becomes <code>finished</code>, and the next action is viewing final winners/recap; <code>nextRound</code> rejects further rounds.</li>
+          </ul>
+
+          <h4>How a round action moves through the engine</h4>
+          <div class="diagram-wrap">
+            <p class="caption">Submitting answers, reviewing and reaching results</p>
+            <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant Host as Phone: host
+  participant Guest as Phone: guest
+  participant EP as RoomEndpoint.act
+  participant S as RoomService
+  participant DB as Postgres (room locked)
+  participant E as NpatEngine
+
+  Host->>EP: SubmitAnswers(...)
+  EP->>S: act(hostId, action)
+  S->>DB: lock room + read latest round
+  S->>E: apply(state, hostId, action)
+  E->>E: clean + validate answers
+  E-->>S: state with host answers (phase still answering)
+  S->>DB: update Round.stateJson + version+1
+  S->>S: announce RoomChanged
+  S-->>Host: RoomView shows Waiting (ownAnswers present)
+
+  Guest->>EP: SubmitAnswers(...)
+  EP->>S: act(guestId, action)
+  S->>DB: lock room + read latest round
+  S->>E: apply(state, guestId, action)
+  E-->>S: everyoneSubmitted => phase review
+  S->>DB: update Round (deadline = now+60s) + version+1
+  S->>S: award round points (none yet)
+  S->>S: cancel old timer, schedule review deadline
+  S->>S: announce RoomChanged
+  S-->>Host: RoomView phase=review, all answers visible
+  S-->>Guest: RoomView phase=review, all answers visible
+
+  Guest->>EP: FinishReview()
+  Host->>EP: FinishReview()
+  EP->>S: act(..., FinishReview)
+  S->>DB: lock room + read latest round
+  S->>E: apply(state, hostId, FinishReview)
+  E-->>S: everyoneDone => results + roundPoints
+  S->>DB: update Round (deadline null) + Player.score
+  S->>S: room finished if round 5
+  S->>S: cancel timer, announce RoomChanged
+  S-->>Host: RoomView phase=results
+  S-->>Guest: RoomView phase=results
+            </pre>
+          </div>
+
+          <h3 id="timers">Timers, future calls and stale-deadline safety</h3>
+          <p>
+            Timers are not held only in memory. Every phase that can time out gets an
+            absolute <code>deadline</code> saved on the round and a Serverpod future call
+            scheduled for that time. The future call's identifier is
+            <code>room_timer_&lt;roomId&gt;</code>, so scheduling a new phase cancels or
+            replaces the previous room timer.
+          </p>
+
+          <div class="diagram-wrap">
+            <p class="caption">From phase start to timeout, including stale-call protection</p>
+            <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant S as RoomService
+  participant DB as Postgres
+  participant FC as Serverpod future calls
+  participant F as RoundDeadline future call
+  participant E as NpatEngine
+  participant MSG as room_roomId channel
+
+  Note over S: Phase changes to answering or review
+  S->>S: deadline = clock.now() + engine.phaseDuration(state)
+  S->>DB: save Round.deadline in transaction
+  S->>FC: cancel identifier room_timer_roomId
+  S->>FC: schedule RoundDeadline(roomId, roundNumber, phase) at deadline
+
+  Note over FC: Time passes... phones count down locally from secondsLeft
+  FC->>F: invoke(RoundDeadline payload)
+  F->>S: handleDeadline(deadline)
+  S->>DB: BEGIN + lock room
+  S->>DB: load room + latest Round
+  S-->>S: guard: room exists, playing,<br/>round.number matches, phase matches
+  alt Stale or already moved on
+    S-->>F: return (no-op)
+  else Still in that phase
+    S->>E: onTimeout(state)
+    alt answering timeout
+      E-->>S: phase = review (keep submitted answers)
+    else review timeout
+      E-->>S: phase = results + roundPoints
+    else results timeout (should not be scheduled)
+      E-->>S: unchanged
+    end
+    S->>DB: update Round state + next deadline
+    S->>S: award points if phase changed
+    S->>DB: bump Room.version, status finished if final results
+    S->>MSG: post RoomChanged
+    S->>FC: schedule next phase timer if any
+  end
+            </pre>
+          </div>
+
+          <div class="callout warn">
+            <strong>Why stale timers are harmless:</strong> a future call may fire late or
+            after a player already advanced the phase. <code>handleDeadline</code> checks
+            the room is still <code>playing</code>, the latest round number equals the
+            payload's round number, and the engine's current phase equals the payload's
+            phase. If any check fails, it returns without touching state. This also makes
+            repeated or out-of-order deadline delivery a no-op.
+          </div>
+
+          <p>
+            When everyone has submitted, the engine moves to <code>review</code> during
+            <code>act</code>, and the service immediately schedules the new review deadline
+            in place of the old answering deadline. Results have no deadline
+            (<code>phaseDuration</code> returns <code>null</code>), so the timer is
+            cancelled and the room waits for the host.
+          </p>
+
+          <h3 id="codegen">Codegen, models and migrations</h3>
+          <p>
+            Serverpod models are declared in <code>*.spy.yaml</code> files. The tooling
+            generates the shared Dart protocol classes, the client package, server
+            endpoint dispatch, future-call dispatchers and test helpers. That is why
+            models like <code>GameView</code>, <code>PlayerAction</code>,
+            <code>RoomException</code>, <code>NpatView</code>, <code>SubmitAnswers</code>
+            and <code>RoundDeadline</code> exist consistently on both sides of the wire.
+          </p>
+
+          <div class="grid two">
+            <div class="mini-card">
+              <h4>Tables from spy YAML</h4>
+              <p><code>Room</code>, <code>Player</code> and <code>Round</code> use <code>table:</code> in their YAML. Changing their fields changes the generated database mappings and requires a migration.</p>
+            </div>
+            <div class="mini-card">
+              <h4>Wire models and enums</h4>
+              <p>Models without <code>table:</code> (views, actions, exceptions) become serializable protocol types. <code>serverOnly: true</code> models such as <code>RoomChanged</code> and <code>RoundDeadline</code> exist only on the server.</p>
+            </div>
+          </div>
+
+          <p><strong>Migration lifecycle:</strong></p>
+          <ul>
+            <li>When a table model changes, create a migration via Serverpod MCP/CLI. It generates a timestamped folder containing <code>migration.json</code>, <code>migration.sql</code>, <code>definition.json</code>, <code>definition_project.json</code> and <code>definition.sql</code>, and appends the version to <code>migration_registry.txt</code>.</li>
+            <li><code>definition.sql</code> describes the full schema for brand-new databases; <code>migration.sql</code> contains the incremental upgrade for existing databases.</li>
+            <li>The latest migration (<code>20261230001804141</code>) adds <code>player.character text NOT NULL DEFAULT 'ada'::text</code>, a data-safe one-step change for existing player rows.</li>
+            <li>Never hand-edit generated protocol/client files. The only allowed hand edit in migrations is <code>migration.sql</code> when needed for data-safe transformations, keeping the resulting schema identical to <code>definition.sql</code>.</li>
+          </ul>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="flutter" class="card">
+          <h2><span class="num">5</span>Flutter app</h2>
+          <p class="lead">
+            The Flutter app follows a one-way data flow: widgets emit events or call
+            callbacks, blocs coordinate UI state and call repositories, and the generated
+            Serverpod client talks to the backend. Server state flows back only through
+            the live room stream.
+          </p>
+
+          <div class="diagram-wrap">
+            <p class="caption">Flutter layers</p>
+            <pre class="mermaid">
+flowchart LR
+  subgraph Widgets["Screens and shared UI"]
+    Splash["Splash / Onboarding / Name"]
+    Home["HomeShell · Games · Home · Join"]
+    Lobby["LobbyScreen"]
+    Game["NpatGameScreen<br/>Letter · Answers · Waiting · Review · Results · Winners"]
+    Kit["Shared UI kit<br/>GameCharacter · GTextField · TimerRing · AnswerCard · ScoreColumn"]
+  end
+
+  subgraph State["State management"]
+    Session["SessionCubit<br/>auth user, name, character, onboarding"]
+    Room["RoomBloc<br/>server RoomView, watch, reconnect, leave, start"]
+    Npat["NpatBloc<br/>answer draft, validation, submit, votes"]
+  end
+
+  subgraph Data["Data layer"]
+    SRepo["ClientSessionRepository"]
+    RRepo["ClientRoomRepository"]
+    Stores["SharedPreferences stores<br/>name · character · onboarding · tour"]
+  end
+
+  SDK["Generated Serverpod Client"]
+  Server["Serverpod backend"]
+
+  Splash --> Session
+  Session <--> Stores
+  Session --> SRepo --> SDK
+  Home --> Session
+  Home --> Room
+  Lobby --> Room
+  Game --> Room
+  Game --> Npat
+  Room --> RRepo
+  Npat --> RRepo
+  RRepo --> SDK
+  SDK <-->|"HTTP + stream"| Server
+            </pre>
+          </div>
+
+          <h3 id="flutter-startup">Startup and session</h3>
+          <ol>
+            <li><code>main()</code> loads wobbo character assets, initializes the single Serverpod <code>Client</code> (with connectivity monitor and auth session manager), attaches the audio backend, and creates <code>SessionCubit</code>.</li>
+            <li><code>SessionGate</code> shows the splash reveal, then asks <code>SessionCubit</code> to restore an anonymous auth session or create one. It also reads the local player name, chosen character and onboarding progress from SharedPreferences.</li>
+            <li>First-time players walk through onboarding (name, character pick via wobbo, and result screen). Returning players go straight to <code>SignedInFlow</code>.</li>
+            <li><code>SignedInFlow</code> creates the app's single <code>RoomBloc</code>, routes between Home, Join, Lobby and NPAT based on room state, and synchronizes background music.</li>
+          </ol>
+
+          <h3 id="room-bloc">RoomBloc: server state and reconnects</h3>
+          <p>
+            <code>RoomBloc</code> is the only owner of <code>RoomView</code>. Game blocs
+            never store server truth. Its states describe the connection lifecycle:
+            <code>RoomIdle</code>, <code>RoomSubmitting</code>, <code>RoomActionFailed</code>,
+            <code>RoomConnecting</code>, <code>RoomLive</code>, <code>RoomReconnecting</code>,
+            <code>RoomLeaving</code> and <code>RoomClosed</code>.
+          </p>
+
+          <div class="diagram-wrap">
+            <p class="caption">RoomBloc state machine</p>
+            <pre class="mermaid">
+stateDiagram-v2
+  [*] --> RoomIdle
+  RoomIdle --> RoomSubmitting: create / join event
+  RoomSubmitting --> RoomActionFailed: RoomRejected / unavailable
+  RoomActionFailed --> RoomIdle: dismiss
+  RoomSubmitting --> RoomConnecting: server returns roomId
+  RoomConnecting --> RoomLive: first RoomView from watch stream
+  RoomLive --> RoomLive: RoomChanged snapshot
+  RoomLive --> RoomReconnecting: stream drops or errors
+  RoomReconnecting --> RoomLive: reconnect yields snapshot
+  RoomReconnecting --> RoomReconnecting: wait 1s..2s..4s..8s..16s
+  RoomLive --> RoomLeaving: leave requested
+  RoomLeaving --> RoomIdle: leave succeeds / already out
+  RoomLeaving --> RoomLive: leave fails, resume watch
+  RoomLive --> RoomClosed: watch rejected (room gone / removed)
+  RoomClosed --> RoomIdle: dismiss
+            </pre>
+          </div>
+
+          <ul>
+            <li><strong>Watch loop ownership:</strong> a manual stream subscription and watch token let <code>leave</code> stop the watch synchronously before calling the server, so the stream ending normally is not mistaken for a network drop.</li>
+            <li><strong>Reconnect backoff:</strong> the stream is reopened with exponential delays from 1 second up to 16 seconds while keeping the last view visible. The first event after reconnection is a complete current snapshot.</li>
+            <li><strong>No optimistic game state:</strong> create, join, leave, start, act and next round call the repository and wait for the server's stream to publish the new state. Errors become friendly notices or form messages.</li>
+            <li><strong>Start guard:</strong> <code>RoomGameStartRequested</code> ignores duplicate taps while a start request is in flight and shows failures as a notice on the current room state.</li>
+          </ul>
+
+          <h3 id="npat-screen">NpatGameScreen and NpatBloc</h3>
+          <p>
+            <code>NpatGameScreen</code> observes <code>RoomBloc</code>'s current
+            <code>NpatView</code> and routes the UI:
+          </p>
+
+          <div class="diagram-wrap">
+            <p class="caption">Screen routing from the server's NpatView</p>
+            <pre class="mermaid">
+flowchart TD
+  V{"RoomView.gameView is NpatView"} --> F{"Room finished?<br/>status finished or<br/>round >= total rounds at results"}
+  F -- yes --> Winners["NpatWinnersView<br/>final podium, recap, leave"]
+  F -- no --> P{"view.phase"}
+  P -- answering --> S{"own answers submitted or<br/>self in donePlayerIds?"}
+  S -- yes --> WaitA["NpatWaitingView<br/>who has submitted, TypingDots"]
+  S -- no --> L{"New untouched round?"}
+  L -- yes --> Letter["NpatLetterView<br/>tap card to flip letter"]
+  L -- no --> Answers["NpatAnswersView<br/>4 fields, timer ring, submit"]
+  P -- review --> D{"self in donePlayerIds?"}
+  D -- yes --> WaitR["NpatWaitingView<br/>who is still judging"]
+  D -- no --> Review["NpatReviewView<br/>one answer card, swipe or buttons, finish review"]
+  P -- results --> Results["NpatResultsView<br/>score columns, answer sheet, host next round, recap"]
+            </pre>
+          </div>
+
+          <p>
+            <strong>Local input vs. server truth:</strong> <code>NpatBloc</code> holds
+            only the current draft answers, field errors, in-flight action flag and local
+            submitted flag. It calls <code>repository.act</code> with
+            <code>SubmitAnswers</code>, <code>VoteAnswer</code> or <code>FinishReview</code>,
+            and <code>nextRound</code> for the host. The server stream then updates
+            <code>RoomBloc</code> and the screen.
+          </p>
+          <ul>
+            <li><strong>Validation both sides:</strong> <code>NpatBloc</code> checks first letter and 40-rune limit for immediate field errors; <code>NpatEngine</code> re-validates authoritatively on the server.</li>
+            <li><strong>Server countdown, local clock:</strong> the server includes <code>secondsLeft</code> computed from <code>Round.deadline</code>. The phone ticks locally down from that number so a wrong phone clock cannot affect fairness. The countdown is not reset by unrelated notice changes.</li>
+            <li><strong>Time-up behavior:</strong> when the local countdown reaches zero in the answering phase, the app silently submits still-valid answers and blanks malformed ones, so a typo does not erase the rest. The server's real deadline still decides the round transition; a slightly early/late client submit is just a normal action.</li>
+            <li><strong>Waiting state:</strong> the local submitted flag makes the waiting screen appear immediately after a successful submit, while server <code>donePlayerIds</code> confirms progress for everyone.</li>
+          </ul>
+
+          <h3 id="characters">Characters, consistency and shared UI</h3>
+          <ul>
+            <li><strong>Chosen identity travels with the player:</strong> the local chosen character is sent with <code>createRoom</code> and <code>joinRoom</code>. The server validates it, stores it on <code>Player.character</code>, updates it on rejoin if changed, and includes it in every <code>PlayerView</code>.</li>
+            <li><strong>Everyone sees the same sticker:</strong> lobby stage, join banner, waiting rows, review answer cards, results columns, winner spotlight and recap bars all render <code>player.character</code> from the server view. Hash-based fallback characters are only for legacy/offline defaults, not for other players in a room.</li>
+            <li><strong>Shared UI kit:</strong> <code>lib/ui/</code> holds reusable visual pieces such as <code>GameCharacter</code>/<code>StickerAvatar</code> (wobbo stickers), <code>GTextField</code> (per-glyph spring typing), <code>LetterTile</code>, <code>TimerRing</code>, <code>AnswerCard</code> (swipe with tappable buttons), <code>ScoreColumn</code>, buttons, banners and navigation pill.</li>
+            <li><strong>Motion and accessibility:</strong> reduced-motion preferences shorten/skip animations; layouts are tested at 200% text scaling on small phones; wobbo characters carry semantic labels; every swipe has a button equivalent.</li>
+            <li><strong>Audio:</strong> <code>GameAudio</code> switches between the menu loop, game-start cue + gameplay loop, and recap track, with a mute toggle persisted across screens; the backend is abstracted so widget tests stay silent.</li>
+          </ul>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="testing" class="card">
+          <h2><span class="num">6</span>Tests, tooling and CI</h2>
+          <p class="lead">
+            The split between pure engines, service/endpoint integration tests and Flutter
+            bloc/widget tests keeps most rules fast to test while still exercising the real
+            Serverpod stack.
+          </p>
+
+          <div class="grid three">
+            <div class="mini-card">
+              <h4>Server unit tests</h4>
+              <p><code>gwarere_server/test/unit/</code> tests <code>NpatEngine</code> rules, scoring, review thresholds, timeouts, rounds and <code>RoomRules</code>/join limiter with fixed players/randomness — no database or network.</p>
+            </div>
+            <div class="mini-card">
+              <h4>Server integration tests</h4>
+              <p><code>gwarere_server/test/integration/</code> boots the real Serverpod test server against embedded Postgres, exercises endpoints, streaming views, room lifecycle, NPAT full games and future-call deadlines.</p>
+            </div>
+            <div class="mini-card">
+              <h4>Flutter tests</h4>
+              <p><code>gwarere_flutter/test/</code> uses fake repositories and widget tests for onboarding, lobby flow, reconnect logic, NPAT interactions, audio cues, splash and layout at 200% text.</p>
+            </div>
+          </div>
+
+          <h3>What CI runs</h3>
+          <ul>
+            <li><strong>Analyze:</strong> installs Flutter, runs <code>dart analyze --fatal-infos</code> in <code>gwarere_server</code>.</li>
+            <li><strong>Tests:</strong> installs Serverpod CLI, runs <code>serverpod generate</code>, then <code>dart test</code> in <code>gwarere_server</code> with embedded Postgres (no Docker needed).</li>
+            <li><strong>Format:</strong> checks Dart formatting and runs Flutter tests/analyze as configured in the workflow.</li>
+            <li><strong>Deploy:</strong> a workflow is prepared to deploy <code>gwarere_server</code> to Serverpod Cloud when commits land on the <code>deploy</code> branch or are dispatched manually (requires one-time <code>scloud.yaml</code> + token setup).</li>
+          </ul>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="production" class="card">
+          <h2><span class="num">7</span>Production notes and current limits</h2>
+          <p>
+            The design is intentionally single-server for the first release. Two pieces
+            would move to shared infrastructure before horizontal scaling:
+          </p>
+          <ul>
+            <li><strong>Join attempt limiter</strong> is an in-memory map per server process; multiple servers would need Redis or a database-backed counter.</li>
+            <li><strong>Serverpod message channels</strong> (<code>RoomChanged</code> broadcast across watchers) should use Redis when more than one server instance can receive room actions and watchers. Future calls are persisted by Serverpod and already survive restarts.</li>
+          </ul>
+          <p>
+            Production config (<code>config/production.yaml</code>) expects TLS termination
+            via a load balancer, a real PostgreSQL host, and secrets supplied through
+            Serverpod password environment variables rather than committed files. The
+            Flutter web build can be copied into <code>gwarere_server/web/app</code>,
+            which is what the Serverpod <code>flutter_build</code> script prepares.
+            Mobile builds should point at the deployed HTTPS API via
+            <code>--dart-define=SERVER_URL=…</code>.
+          </p>
+          <div class="callout mauve">
+            <strong>Operational rule of thumb:</strong> the room row lock + transaction is
+            the source of truth for concurrency; the room channel only wakes watchers; the
+            round's saved deadline + guarded future call handles time. If you can keep
+            those three ideas intact, the rest of the backend is just pure functions.
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <section id="reference" class="card">
+          <h2><span class="num">8</span>Quick reference</h2>
+
+          <h3>Where things live</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Concern</th><th>File / folder</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Server entrypoint &amp; auth config</td><td><code>gwarere_server/lib/server.dart</code></td></tr>
+                <tr><td>Room endpoints</td><td><code>gwarere_server/lib/src/rooms/room_endpoint.dart</code></td></tr>
+                <tr><td>Transactions, locks, versions, timers, views</td><td><code>gwarere_server/lib/src/rooms/room_service.dart</code></td></tr>
+                <tr><td>Room constants &amp; validation</td><td><code>gwarere_server/lib/src/rooms/room_rules.dart</code></td></tr>
+                <tr><td>Future-call handler for phase deadlines</td><td><code>gwarere_server/lib/src/rooms/round_deadline_future_call.dart</code></td></tr>
+                <tr><td>Pure engine contract &amp; registry</td><td><code>gwarere_server/lib/src/games/game_engine.dart</code>, <code>game_registry.dart</code></td></tr>
+                <tr><td>NPAT rules, state, engine</td><td><code>gwarere_server/lib/src/games/npat/</code></td></tr>
+                <tr><td>Domain tables and wire models</td><td><code>gwarere_server/lib/src/**/*.spy.yaml</code></td></tr>
+                <tr><td>Generated server/client code</td><td><code>gwarere_server/lib/src/generated/</code>, <code>gwarere_client/</code> (do not edit)</td></tr>
+                <tr><td>Schema migrations</td><td><code>gwarere_server/migrations/</code></td></tr>
+                <tr><td>Flutter bootstrap / client</td><td><code>gwarere_flutter/lib/main.dart</code>, <code>client.dart</code></td></tr>
+                <tr><td>Session, room bloc, NPAT bloc</td><td><code>gwarere_flutter/lib/features/{session,lobby,npat}/</code></td></tr>
+                <tr><td>Game and shared UI widgets</td><td><code>gwarere_flutter/lib/features/npat/view/</code>, <code>lib/ui/</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Key invariants</h3>
+          <ol>
+            <li><strong>Identity comes from the session</strong>, never from a request parameter.</li>
+            <li><strong>Every room mutation</strong> = transaction → <code>FOR UPDATE</code> room lock → mutate → <code>version + 1</code> → commit → announce.</li>
+            <li><strong>Engines are pure:</strong> no DB, no session, no clock, no global random. State is encoded into <code>Round.stateJson</code>.</li>
+            <li><strong>Watchers get personal views:</strong> <code>viewFor(state, userId)</code> hides secrets and tailors votes per reader.</li>
+            <li><strong>Timers are durable and guarded:</strong> deadline saved on round + future call + round/phase validation on fire.</li>
+            <li><strong>Points are awarded once</strong> on the transition into <code>results</code>; <code>RoomStatus.finished</code> after the final round's results.</li>
+            <li><strong>Flutter server state is stream-driven:</strong> blocs send actions; <code>RoomBloc</code> owns the latest <code>RoomView</code>; reconnects resubscribe and get a fresh snapshot.</li>
+            <li><strong>Chosen character is shared</strong> through <code>Player.character</code> → <code>PlayerView.character</code> so every phone renders the same sticker for each player.</li>
+          </ol>
+        </section>
+
+        <p class="footer-note">
+          Built from the current repository source. Diagrams use Mermaid and load from the
+          Mermaid CDN; open this file in a browser with internet access to render them.
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (async function () {
+      if (typeof mermaid === 'undefined') {
+        document.querySelectorAll('pre.mermaid').forEach(function (el) {
+          var note = document.createElement('div');
+          note.className = 'mermaid-error';
+          note.style.display = 'block';
+          note.textContent = 'Mermaid could not load (offline?). The diagram source is shown below.';
+          el.parentNode.insertBefore(note, el.nextSibling);
+        });
+        return;
+      }
+
+      mermaid.initialize({
+        startOnLoad: false,
+        securityLevel: 'loose',
+        theme: 'base',
+        themeVariables: {
+          fontFamily: 'Nunito, Avenir Next, Segoe UI, system-ui, sans-serif',
+          fontSize: '14px',
+          primaryColor: '#F1DAC4',
+          primaryTextColor: '#0D0C1D',
+          primaryBorderColor: '#214E34',
+          lineColor: '#5C7457',
+          secondaryColor: '#EEE4D6',
+          tertiaryColor: '#FFFFFF',
+          background: '#FFFFFF',
+          mainBkg: '#FFF9F2',
+          nodeBorder: '#214E34',
+          clusterBkg: '#F7EEE4',
+          clusterBorder: '#754F44',
+          titleColor: '#0D0C1D',
+          edgeLabelBackground: '#FFF9F2',
+          actorBkg: '#F1DAC4',
+          actorBorder: '#214E34',
+          actorTextColor: '#0D0C1D',
+          signalColor: '#5C7457',
+          signalTextColor: '#0D0C1D',
+          labelBoxBkgColor: '#FFF9F2',
+          labelBoxBorderColor: '#754F44',
+          labelTextColor: '#0D0C1D',
+          loopTextColor: '#0D0C1D',
+          noteBkgColor: '#FFF3D6',
+          noteBorderColor: '#C9892B',
+          noteTextColor: '#0D0C1D',
+          activationBkgColor: '#E1EBDD',
+          activationBorderColor: '#214E34'
+        },
+        sequence: {
+          mirrorActors: false,
+          useMaxWidth: true,
+          wrap: true
+        },
+        flowchart: {
+          useMaxWidth: true,
+          htmlLabels: true,
+          curve: 'basis'
+        },
+        er: {
+          useMaxWidth: true
+        }
+      });
+
+      try {
+        await mermaid.run({ querySelector: 'pre.mermaid' });
+      } catch (error) {
+        console.error('Mermaid rendering error:', error);
+        document.querySelectorAll('pre.mermaid').forEach(function (el) {
+          if (!el.querySelector('svg')) {
+            var note = document.createElement('div');
+            note.className = 'mermaid-error';
+            note.style.display = 'block';
+            note.textContent = 'This diagram could not render automatically. Source:';
+            el.parentNode.insertBefore(note, el.nextSibling);
+          }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
