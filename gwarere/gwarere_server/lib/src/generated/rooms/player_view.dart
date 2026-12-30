@@ -18,6 +18,7 @@ abstract class PlayerView
   PlayerView._({
     required this.userId,
     required this.name,
+    required this.character,
     required this.score,
     required this.isHost,
   });
@@ -25,6 +26,7 @@ abstract class PlayerView
   factory PlayerView({
     required String userId,
     required String name,
+    required String character,
     required int score,
     required bool isHost,
   }) = _PlayerViewImpl;
@@ -33,6 +35,7 @@ abstract class PlayerView
     return PlayerView(
       userId: jsonSerialization['userId'] as String,
       name: jsonSerialization['name'] as String,
+      character: jsonSerialization['character'] as String,
       score: jsonSerialization['score'] as int,
       isHost: _is.BoolJsonExtension.fromJson(jsonSerialization['isHost']),
     );
@@ -41,6 +44,8 @@ abstract class PlayerView
   String userId;
 
   String name;
+
+  String character;
 
   int score;
 
@@ -52,6 +57,7 @@ abstract class PlayerView
   PlayerView copyWith({
     String? userId,
     String? name,
+    String? character,
     int? score,
     bool? isHost,
   });
@@ -61,6 +67,7 @@ abstract class PlayerView
       '__className__': 'PlayerView',
       'userId': userId,
       'name': name,
+      'character': character,
       'score': score,
       'isHost': isHost,
     };
@@ -72,6 +79,7 @@ abstract class PlayerView
       '__className__': 'PlayerView',
       'userId': userId,
       'name': name,
+      'character': character,
       'score': score,
       'isHost': isHost,
     };
@@ -87,11 +95,13 @@ class _PlayerViewImpl extends PlayerView {
   _PlayerViewImpl({
     required String userId,
     required String name,
+    required String character,
     required int score,
     required bool isHost,
   }) : super._(
          userId: userId,
          name: name,
+         character: character,
          score: score,
          isHost: isHost,
        );
@@ -103,12 +113,14 @@ class _PlayerViewImpl extends PlayerView {
   PlayerView copyWith({
     String? userId,
     String? name,
+    String? character,
     int? score,
     bool? isHost,
   }) {
     return PlayerView(
       userId: userId ?? this.userId,
       name: name ?? this.name,
+      character: character ?? this.character,
       score: score ?? this.score,
       isHost: isHost ?? this.isHost,
     );

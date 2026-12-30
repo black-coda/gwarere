@@ -181,6 +181,13 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'String',
         ),
         _isp.ColumnDefinition(
+          name: 'character',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+          columnDefault: '\'ada\'',
+        ),
+        _isp.ColumnDefinition(
           name: 'score',
           columnType: _isp.ColumnType.bigint,
           isNullable: false,

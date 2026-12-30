@@ -7,9 +7,14 @@ abstract interface class RoomRepository {
     required String name,
     required String gameId,
     required int duplicatePoints,
+    required String character,
   });
 
-  Future<int> joinRoom({required String code, required String name});
+  Future<int> joinRoom({
+    required String code,
+    required String name,
+    required String character,
+  });
 
   Stream<RoomView> watchRoom(int roomId);
 
@@ -74,9 +79,15 @@ class ClientRoomRepository implements RoomRepository {
     required String name,
     required String gameId,
     required int duplicatePoints,
+    required String character,
   }) async {
     try {
-      return await _client.room.createRoom(name, gameId, duplicatePoints);
+      return await _client.room.createRoom(
+        name,
+        gameId,
+        duplicatePoints,
+        character,
+      );
     } on RoomException catch (error) {
       throw RoomRejected(error.message, code: error.code);
     } catch (_) {
@@ -85,9 +96,13 @@ class ClientRoomRepository implements RoomRepository {
   }
 
   @override
-  Future<int> joinRoom({required String code, required String name}) async {
+  Future<int> joinRoom({
+    required String code,
+    required String name,
+    required String character,
+  }) async {
     try {
-      return await _client.room.joinRoom(code, name);
+      return await _client.room.joinRoom(code, name, character);
     } on RoomException catch (error) {
       throw RoomRejected(error.message, code: error.code);
     } catch (_) {

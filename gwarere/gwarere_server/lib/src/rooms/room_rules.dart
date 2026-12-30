@@ -13,6 +13,19 @@ abstract final class RoomRules {
   static const int maxJoinFailures = 10;
   static const Duration joinFailureWindow = Duration(minutes: 1);
   static const Set<int> duplicatePointValues = {5, 0, -5};
+  static const Set<String> playerCharacters = {
+    'tomiwa',
+    'ada',
+    'kofi',
+    'leila',
+    'zoe',
+    'marcus',
+    'baba',
+    'imani',
+    'andre',
+    'simone',
+    'idris',
+  };
 
   static const String gameUnavailableMessage = 'That game is not available.';
   static const String unknownRoomMessage =
@@ -77,6 +90,17 @@ abstract final class RoomRules {
       );
     }
     return id;
+  }
+
+  static String validateCharacter(String raw) {
+    final character = raw.trim().toLowerCase();
+    if (!playerCharacters.contains(character)) {
+      throw RoomException(
+        code: RoomErrorCode.invalidInput,
+        message: 'Pick a character.',
+      );
+    }
+    return character;
   }
 
   static int validateDuplicatePoints(int value) {

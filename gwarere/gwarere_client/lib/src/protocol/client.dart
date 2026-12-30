@@ -101,6 +101,7 @@ class EndpointRoom extends _isc.EndpointRef {
     String name,
     String gameId,
     int duplicatePoints,
+    String character,
   ) => caller.callServerEndpoint<_iojmxe27.CreatedRoom>(
     'room',
     'createRoom',
@@ -108,18 +109,21 @@ class EndpointRoom extends _isc.EndpointRef {
       'name': name,
       'gameId': gameId,
       'duplicatePoints': duplicatePoints,
+      'character': character,
     },
   );
 
   _ida.Future<int> joinRoom(
     String code,
     String name,
+    String character,
   ) => caller.callServerEndpoint<int>(
     'room',
     'joinRoom',
     {
       'code': code,
       'name': name,
+      'character': character,
     },
   );
 

@@ -78,9 +78,7 @@ class NpatResultsView extends StatelessWidget {
             name: player.name,
             score: player.score,
             maxScore: maxScore,
-            character: player.userId == currentUserId
-                ? currentCharacter
-                : characterFor(player.userId),
+            character: player.character,
             color: color,
             roundPoints: view.roundPoints[player.userId] ?? 0,
             isYou: player.userId == currentUserId,
@@ -128,7 +126,7 @@ class NpatResultsView extends StatelessWidget {
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     for (final column in columns) ...[
                       column,
@@ -313,9 +311,7 @@ class _RoundWinnerBanner extends StatelessWidget {
               for (final entry in winners)
                 GameCharacter.forUser(
                   userId: entry.player.userId,
-                  character: entry.player.userId == currentUserId
-                      ? currentCharacter
-                      : null,
+                  character: entry.player.character,
                   size: 72,
                   mood: live ? CharacterMood.happy : CharacterMood.asleep,
                   still: !live,

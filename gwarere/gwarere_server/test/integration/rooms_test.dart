@@ -20,6 +20,7 @@ void main() {
       Future<CreatedRoom> createRoom({
         TestSessionBuilder? session,
         String name = 'Ada',
+        String character = 'ada',
         String gameId = 'npat',
         int duplicatePoints = 5,
       }) {
@@ -28,6 +29,7 @@ void main() {
           name,
           gameId,
           duplicatePoints,
+          character,
         );
       }
 
@@ -59,11 +61,11 @@ void main() {
           );
 
           await expectLater(
-            endpoints.room.createRoom(signedOut, 'Ada', 'npat', 5),
+            endpoints.room.createRoom(signedOut, 'Ada', 'npat', 5, 'ada'),
             throwsA(isA<ServerpodUnauthenticatedException>()),
           );
           await expectLater(
-            endpoints.room.joinRoom(signedOut, 'ABCD', 'Ada'),
+            endpoints.room.joinRoom(signedOut, 'ABCD', 'Ada', 'ada'),
             throwsA(isA<ServerpodUnauthenticatedException>()),
           );
           await expectLater(
@@ -99,11 +101,15 @@ void main() {
           expect(players.single.roomId, created.roomId);
           expect(players.single.userId, 'host-1');
           expect(players.single.name, 'Ada');
+          expect(players.single.character, 'ada');
           expect(players.single.score, 0);
         });
 
-        test('then the name is cleaned before it is saved', () async {
-          final created = await createRoom(name: '  Ada   Lovelace ');
+        test('then the name and character are cleaned before saving', () async {
+          final created = await createRoom(
+            name: '  Ada   Lovelace ',
+            character: '  KOFI ',
+          );
           final session = sessionBuilder.build();
 
           final player = await Player.db.findFirstRow(
@@ -111,6 +117,17 @@ void main() {
             where: (t) => t.roomId.equals(created.roomId),
           );
           expect(player?.name, 'Ada Lovelace');
+          expect(player?.character, 'kofi');
+        });
+
+        test('then an unknown character is refused', () async {
+          await expectLater(
+            createRoom(character: 'dragon'),
+            throwsA(
+              roomError(RoomErrorCode.invalidInput, 'Pick a character.'),
+            ),
+          );
+          expect(await Room.db.count(sessionBuilder.build()), 0);
         });
 
         test('then a blank name is refused', () async {
@@ -155,6 +172,7 @@ void main() {
             guest,
             typedCode,
             'Tobi',
+            'kofi',
           );
           final session = sessionBuilder.build();
 
@@ -165,6 +183,7 @@ void main() {
             orderBy: (t) => t.id,
           );
           expect(players.map((p) => p.name), ['Ada', 'Tobi']);
+          expect(players.map((p) => p.character), ['ada', 'kofi']);
 
           final room = await Room.db.findById(session, created.roomId);
           expect(room?.version, 1);
@@ -174,7 +193,7 @@ void main() {
           await createRoom();
 
           await expectLater(
-            endpoints.room.joinRoom(guest, 'ZZZZ', 'Tobi'),
+            endpoints.room.joinRoom(guest, 'ZZZZ', 'Tobi', 'kofi'),
             throwsA(
               roomError(
                 RoomErrorCode.roomNotFound,
@@ -187,12 +206,13 @@ void main() {
 
         test('then joining twice with the same name changes nothing', () async {
           final created = await createRoom();
-          await endpoints.room.joinRoom(guest, created.code, 'Tobi');
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi');
 
           final again = await endpoints.room.joinRoom(
             guest,
             created.code,
             'Tobi',
+            'kofi',
           );
           final session = sessionBuilder.build();
           final room = await Room.db.findById(session, created.roomId);
@@ -206,10 +226,43 @@ void main() {
           expect(room?.version, 1);
         });
 
+        test('then joining again with a new character updates it', () async {
+          final created = await createRoom();
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi');
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'leila');
+
+          final session = sessionBuilder.build();
+          final player = await Player.db.findFirstRow(
+            session,
+            where: (t) =>
+                t.roomId.equals(created.roomId) & t.userId.equals('guest-1'),
+          );
+          final room = await Room.db.findById(session, created.roomId);
+
+          expect(player?.character, 'leila');
+          expect(room?.version, 2);
+        });
+
+        test('then an unknown character is refused when joining', () async {
+          final created = await createRoom();
+          await expectLater(
+            endpoints.room.joinRoom(guest, created.code, 'Tobi', 'dragon'),
+            throwsA(
+              roomError(RoomErrorCode.invalidInput, 'Pick a character.'),
+            ),
+          );
+          expect(await Player.db.count(sessionBuilder.build()), 1);
+        });
+
         test('then joining again with a new name updates it', () async {
           final created = await createRoom();
-          await endpoints.room.joinRoom(guest, created.code, 'Tobi');
-          await endpoints.room.joinRoom(guest, created.code, 'Tobi New');
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi');
+          await endpoints.room.joinRoom(
+            guest,
+            created.code,
+            'Tobi New',
+            'kofi',
+          );
 
           final session = sessionBuilder.build();
           final player = await Player.db.findFirstRow(
@@ -233,7 +286,7 @@ void main() {
           );
 
           await expectLater(
-            endpoints.room.joinRoom(guest, created.code, 'Tobi'),
+            endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi'),
             throwsA(
               roomError(
                 RoomErrorCode.alreadyStarted,
@@ -245,7 +298,7 @@ void main() {
 
         test('then a member can return to a started game', () async {
           final created = await createRoom();
-          await endpoints.room.joinRoom(guest, created.code, 'Tobi');
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi');
           final session = sessionBuilder.build();
           final room = await Room.db.findById(session, created.roomId);
           await Room.db.updateRow(
@@ -257,6 +310,7 @@ void main() {
             guest,
             created.code,
             'Tobi',
+            'kofi',
           );
 
           expect(roomId, created.roomId);
@@ -271,6 +325,7 @@ void main() {
             host,
             created.code,
             'Ada',
+            'ada',
           );
 
           expect(roomId, created.roomId);
@@ -281,7 +336,7 @@ void main() {
       group('when a player leaves', () {
         test('then a guest is removed and the room moves on', () async {
           final created = await createRoom();
-          await endpoints.room.joinRoom(guest, created.code, 'Tobi');
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi');
 
           await endpoints.room.leaveRoom(guest, created.roomId);
           final session = sessionBuilder.build();
@@ -295,7 +350,7 @@ void main() {
 
         test('then the host leaving closes the room for everyone', () async {
           final created = await createRoom();
-          await endpoints.room.joinRoom(guest, created.code, 'Tobi');
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi');
 
           await endpoints.room.leaveRoom(host, created.roomId);
           final session = sessionBuilder.build();
@@ -341,7 +396,7 @@ void main() {
       group('when watching a room', () {
         test('then the first view has the code, players and host', () async {
           final created = await createRoom();
-          await endpoints.room.joinRoom(guest, created.code, 'Tobi');
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi');
           final watcher = asUser('guest-1');
 
           final views = <RoomView>[];
@@ -363,9 +418,11 @@ void main() {
                 .having((v) => v.duplicatePoints, 'duplicatePoints', 5)
                 .having((v) => v.version, 'version', 1)
                 .having(
-                  (v) => v.players.map((p) => '${p.name}:${p.isHost}').toList(),
+                  (v) => v.players
+                      .map((p) => '${p.name}:${p.character}:${p.isHost}')
+                      .toList(),
                   'players',
-                  ['Ada:true', 'Tobi:false'],
+                  ['Ada:ada:true', 'Tobi:kofi:false'],
                 ),
           );
         });
@@ -375,7 +432,7 @@ void main() {
           final watcher = endpoints.room.watchRoom(host, created.roomId);
           await flushEventQueue();
 
-          await endpoints.room.joinRoom(guest, created.code, 'Tobi');
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi');
 
           await expectLater(
             watcher.take(2),
@@ -392,7 +449,7 @@ void main() {
 
         test('then the watcher is let go when the host leaves', () async {
           final created = await createRoom();
-          await endpoints.room.joinRoom(guest, created.code, 'Tobi');
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi');
           final guestWatcher = asUser('guest-1');
 
           final updates = <RoomView>[];
@@ -424,7 +481,7 @@ void main() {
 
         test('then the stream closes when the watcher leaves', () async {
           final created = await createRoom();
-          await endpoints.room.joinRoom(guest, created.code, 'Tobi');
+          await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi');
           final watcher = asUser('guest-1');
 
           final views = <RoomView>[];
@@ -449,7 +506,7 @@ void main() {
 
           for (var i = 0; i < RoomRules.maxJoinFailures; i++) {
             await expectLater(
-              endpoints.room.joinRoom(guesser, 'ZZZZ', 'Guesser'),
+              endpoints.room.joinRoom(guesser, 'ZZZZ', 'Guesser', 'zoe'),
               throwsA(
                 roomError(
                   RoomErrorCode.roomNotFound,
@@ -461,7 +518,7 @@ void main() {
 
           final created = await createRoom(session: host, name: 'Ada');
           await expectLater(
-            endpoints.room.joinRoom(guesser, created.code, 'Guesser'),
+            endpoints.room.joinRoom(guesser, created.code, 'Guesser', 'zoe'),
             throwsA(
               roomError(
                 RoomErrorCode.rateLimited,
@@ -477,7 +534,7 @@ void main() {
 
           for (var i = 0; i < RoomRules.maxJoinFailures - 1; i++) {
             await expectLater(
-              endpoints.room.joinRoom(guesser, 'ZZZZ', 'Guesser'),
+              endpoints.room.joinRoom(guesser, 'ZZZZ', 'Guesser', 'zoe'),
               throwsA(
                 roomError(
                   RoomErrorCode.roomNotFound,
@@ -487,11 +544,16 @@ void main() {
             );
           }
 
-          await endpoints.room.joinRoom(guesser, created.code, 'Guesser');
+          await endpoints.room.joinRoom(
+            guesser,
+            created.code,
+            'Guesser',
+            'zoe',
+          );
 
           for (var i = 0; i < RoomRules.maxJoinFailures - 1; i++) {
             await expectLater(
-              endpoints.room.joinRoom(guesser, 'YYYY', 'Guesser'),
+              endpoints.room.joinRoom(guesser, 'YYYY', 'Guesser', 'zoe'),
               throwsA(
                 roomError(
                   RoomErrorCode.roomNotFound,

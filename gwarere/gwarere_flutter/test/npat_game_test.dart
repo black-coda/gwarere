@@ -76,10 +76,11 @@ Future<_Game> _pumpGame(
   );
 
   roomBloc.add(
-    const RoomCreateRequested(
+    RoomCreateRequested(
       name: 'Ada',
       gameId: 'npat',
       duplicatePoints: 5,
+      character: character,
     ),
   );
   for (var i = 0; i < 3; i++) {
@@ -150,8 +151,13 @@ Future<void> _settle(WidgetTester tester, Duration total) async {
 void main() {
   setUpAll(loadGameCharacters);
 
-  final me = player(userId: 'user-1', name: 'Ada', isHost: true);
-  final guest = player(userId: 'guest-1', name: 'Tobi');
+  final me = player(
+    userId: 'user-1',
+    name: 'Ada',
+    character: 'ada',
+    isHost: true,
+  );
+  final guest = player(userId: 'guest-1', name: 'Tobi', character: 'kofi');
 
   testWidgets('letter flips to answers, validates, submits and waits', (
     tester,
@@ -322,6 +328,10 @@ void main() {
     expect(find.text('Your turn to judge'), findsOneWidget);
     expect(find.text('Answer 1 of 2'), findsOneWidget);
     expect(find.text('Atlantis'), findsOneWidget);
+    expect(
+      tester.widget<AnswerCard>(find.byType(AnswerCard)).authorCharacter,
+      'kofi',
+    );
     expect(_sticker('time_out'), findsOneWidget);
     expect(find.byKey(const ValueKey('mute-button')), findsOneWidget);
 
@@ -436,10 +446,16 @@ void main() {
     final scoreMe = player(
       userId: 'user-1',
       name: 'Ada',
+      character: 'leila',
       score: 35,
       isHost: true,
     );
-    final scoreGuest = player(userId: 'guest-1', name: 'Tobi', score: 25);
+    final scoreGuest = player(
+      userId: 'guest-1',
+      name: 'Tobi',
+      character: 'kofi',
+      score: 25,
+    );
     final resultsView = npatRoomView(
       players: [scoreMe, scoreGuest],
       view: npatView(
@@ -471,11 +487,38 @@ void main() {
         ],
       ),
     );
-    final game = await _pumpGame(tester, initial: resultsView);
+    final game = await _pumpGame(
+      tester,
+      initial: resultsView,
+      character: 'leila',
+    );
 
     expect(find.text('Round 1 results'), findsOneWidget);
     expect(find.text('You are 1st · 35 points'), findsOneWidget);
     expect(find.byType(ScoreColumn), findsNWidgets(2));
+    final meColumn = tester.widget<ScoreColumn>(
+      find.byKey(const ValueKey('score-column-user-1')),
+    );
+    final guestColumn = tester.widget<ScoreColumn>(
+      find.byKey(const ValueKey('score-column-guest-1')),
+    );
+    expect(meColumn.character, 'leila');
+    expect(guestColumn.character, 'kofi');
+    // Every bar starts at the same ground even though only one column has
+    // the "You" tag and the columns have different point changes.
+    final meBar = tester.getRect(
+      find.byKey(const ValueKey('score-bar-user-1')),
+    );
+    final guestBar = tester.getRect(
+      find.byKey(const ValueKey('score-bar-guest-1')),
+    );
+    expect(meBar.top, guestBar.top);
+    expect(meBar.bottom, guestBar.bottom);
+    final youTag = find.descendant(
+      of: find.byKey(const ValueKey('score-column-user-1')),
+      matching: find.text('You'),
+    );
+    expect(tester.getRect(youTag).bottom, lessThanOrEqualTo(meBar.top));
     expect(_sticker('crown'), findsOneWidget);
     expect(_sticker('trophy'), findsOneWidget);
     expect(find.byKey(const ValueKey('mute-button')), findsOneWidget);
@@ -505,6 +548,7 @@ void main() {
     expect(recap.pages.first.number, 35);
     expect(recap.pages[1].title, 'Scores after round 1');
     expect(recap.pages[1].bars.map((bar) => bar.name), ['Ada', 'Tobi']);
+    expect(recap.pages[1].bars.map((bar) => bar.sticker), ['leila', 'kofi']);
     expect(recap.pages[2].title, 'Your round');
     expect(recap.pages[2].number, 20);
     Navigator.of(tester.element(find.byType(Recap))).pop();
@@ -542,10 +586,16 @@ void main() {
     final scoreMe = player(
       userId: 'user-1',
       name: 'Ada',
+      character: 'leila',
       score: 110,
       isHost: true,
     );
-    final scoreGuest = player(userId: 'guest-1', name: 'Tobi', score: 90);
+    final scoreGuest = player(
+      userId: 'guest-1',
+      name: 'Tobi',
+      character: 'kofi',
+      score: 90,
+    );
     final winnersView = npatRoomView(
       status: RoomStatus.finished,
       version: 4,
@@ -566,7 +616,11 @@ void main() {
         ],
       ),
     );
-    final game = await _pumpGame(tester, initial: winnersView);
+    final game = await _pumpGame(
+      tester,
+      initial: winnersView,
+      character: 'leila',
+    );
 
     expect(find.byKey(const ValueKey('winners-view')), findsOneWidget);
     expect(find.text('Game over · 5 rounds'), findsOneWidget);
@@ -576,6 +630,13 @@ void main() {
     expect(_sticker('medal'), findsWidgets);
     expect(find.byKey(const ValueKey('mute-button')), findsOneWidget);
     expect(_hasMood(tester, CharacterMood.celebrate), isTrue);
+    final guestCharacter = tester
+        .widgetList<GameCharacter>(find.byType(GameCharacter))
+        .any(
+          (character) =>
+              character.userId == 'guest-1' && character.character == 'kofi',
+        );
+    expect(guestCharacter, isTrue);
     expect(find.text('1st place'), findsOneWidget);
     expect(find.text('110 points'), findsOneWidget);
     expect(find.text('2nd place'), findsOneWidget);
@@ -589,6 +650,7 @@ void main() {
     expect(recap.pages.first.number, 110);
     expect(recap.pages.first.state, Mood.laugh);
     expect(recap.pages[1].title, 'Final scores');
+    expect(recap.pages[1].bars.map((bar) => bar.sticker), ['leila', 'kofi']);
     expect(recap.pages[2].title, 'Your game');
     expect(recap.pages[2].caption, 'You finished 1st of 2');
     Navigator.of(tester.element(find.byType(Recap))).pop();

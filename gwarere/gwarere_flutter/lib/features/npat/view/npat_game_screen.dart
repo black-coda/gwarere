@@ -299,7 +299,6 @@ class _NpatGameScreenState extends State<NpatGameScreen> {
             view: view,
             players: room.players,
             currentUserId: widget.currentUserId,
-            currentCharacter: widget.currentCharacter,
             judging: false,
             live: active,
             youDone: submitted,
@@ -332,7 +331,6 @@ class _NpatGameScreenState extends State<NpatGameScreen> {
             view: view,
             players: room.players,
             currentUserId: widget.currentUserId,
-            currentCharacter: widget.currentCharacter,
             judging: true,
             live: active,
           );

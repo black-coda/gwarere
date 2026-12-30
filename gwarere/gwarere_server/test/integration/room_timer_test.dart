@@ -49,6 +49,7 @@ void main() {
           session,
           userId: 'host-1',
           name: 'Ada',
+          character: 'ada',
           gameId: 'npat',
           duplicatePoints: 5,
         );
@@ -57,6 +58,7 @@ void main() {
           userId: 'guest-1',
           code: created.code,
           name: 'Tobi',
+          character: 'kofi',
         );
         await rooms.startGame(
           session,

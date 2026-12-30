@@ -20,14 +20,16 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     required this.roomId,
     required this.userId,
     required this.name,
+    String? character,
     required this.score,
-  });
+  }) : character = character ?? 'ada';
 
   factory Player({
     int? id,
     required int roomId,
     required String userId,
     required String name,
+    String? character,
     required int score,
   }) = _PlayerImpl;
 
@@ -37,6 +39,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
       roomId: jsonSerialization['roomId'] as int,
       userId: jsonSerialization['userId'] as String,
       name: jsonSerialization['name'] as String,
+      character: jsonSerialization['character'] as String?,
       score: jsonSerialization['score'] as int,
     );
   }
@@ -54,6 +57,8 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
 
   String name;
 
+  String character;
+
   int score;
 
   @override
@@ -67,6 +72,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
     int? roomId,
     String? userId,
     String? name,
+    String? character,
     int? score,
   });
   @override
@@ -77,6 +83,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'roomId': roomId,
       'userId': userId,
       'name': name,
+      'character': character,
       'score': score,
     };
   }
@@ -89,6 +96,7 @@ abstract class Player implements _is.TableRow<int?>, _is.ProtocolSerialization {
       'roomId': roomId,
       'userId': userId,
       'name': name,
+      'character': character,
       'score': score,
     };
   }
@@ -129,12 +137,14 @@ class _PlayerImpl extends Player {
     required int roomId,
     required String userId,
     required String name,
+    String? character,
     required int score,
   }) : super._(
          id: id,
          roomId: roomId,
          userId: userId,
          name: name,
+         character: character,
          score: score,
        );
 
@@ -147,6 +157,7 @@ class _PlayerImpl extends Player {
     int? roomId,
     String? userId,
     String? name,
+    String? character,
     int? score,
   }) {
     return Player(
@@ -154,6 +165,7 @@ class _PlayerImpl extends Player {
       roomId: roomId ?? this.roomId,
       userId: userId ?? this.userId,
       name: name ?? this.name,
+      character: character ?? this.character,
       score: score ?? this.score,
     );
   }
@@ -174,6 +186,11 @@ class PlayerUpdateTable extends _is.UpdateTable<PlayerTable> {
 
   _is.ColumnValue<String, String> name(String value) => _is.ColumnValue(
     table.name,
+    value,
+  );
+
+  _is.ColumnValue<String, String> character(String value) => _is.ColumnValue(
+    table.character,
     value,
   );
 
@@ -198,6 +215,11 @@ class PlayerTable extends _is.Table<int?> {
       'name',
       this,
     );
+    character = _is.ColumnString(
+      'character',
+      this,
+      hasDefault: true,
+    );
     score = _is.ColumnInt(
       'score',
       this,
@@ -212,6 +234,8 @@ class PlayerTable extends _is.Table<int?> {
 
   late final _is.ColumnString name;
 
+  late final _is.ColumnString character;
+
   late final _is.ColumnInt score;
 
   @override
@@ -220,6 +244,7 @@ class PlayerTable extends _is.Table<int?> {
     roomId,
     userId,
     name,
+    character,
     score,
   ];
 }

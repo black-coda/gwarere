@@ -89,6 +89,7 @@ class _SignedInFlowState extends State<SignedInFlow> {
               name: widget.playerName,
               gameId: HomeScreen.gameId,
               duplicatePoints: HomeScreen.duplicatePoints,
+              character: widget.character,
             ),
           );
         });

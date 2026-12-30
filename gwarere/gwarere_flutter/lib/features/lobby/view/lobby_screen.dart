@@ -140,7 +140,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
         LiquidBanner(
           title: '${player.name} is in',
           body: countLabel,
-          sticker: characterFor(player.userId),
+          sticker: player.character,
         ),
       );
     }
@@ -458,7 +458,6 @@ class _LobbyView extends StatelessWidget {
                           : PlayerStage(
                               players: players,
                               currentUserId: currentUserId,
-                              currentCharacter: currentCharacter,
                               live: live && !leaving,
                             ),
                     ),

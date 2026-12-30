@@ -7,6 +7,7 @@ import 'package:gwarere/features/onboarding/onboarding_store.dart';
 import 'package:gwarere/features/session/player_character_store.dart';
 import 'package:gwarere/features/session/player_name_store.dart';
 import 'package:gwarere/features/session/session_repository.dart';
+import 'package:gwarere/ui/game_character.dart';
 import 'package:gwarere_client/gwarere_client.dart';
 
 class FakeSessionRepository implements SessionRepository {
@@ -140,11 +141,13 @@ class CreateCall {
     required this.name,
     required this.gameId,
     required this.duplicatePoints,
+    required this.character,
   });
 
   final String name;
   final String gameId;
   final int duplicatePoints;
+  final String character;
 
   @override
   bool operator ==(Object other) =>
@@ -152,25 +155,34 @@ class CreateCall {
       other is CreateCall &&
           other.name == name &&
           other.gameId == gameId &&
-          other.duplicatePoints == duplicatePoints;
+          other.duplicatePoints == duplicatePoints &&
+          other.character == character;
 
   @override
-  int get hashCode => Object.hash(name, gameId, duplicatePoints);
+  int get hashCode => Object.hash(name, gameId, duplicatePoints, character);
 }
 
 class JoinCall {
-  const JoinCall({required this.code, required this.name});
+  const JoinCall({
+    required this.code,
+    required this.name,
+    required this.character,
+  });
 
   final String code;
   final String name;
+  final String character;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is JoinCall && other.code == code && other.name == name;
+      other is JoinCall &&
+          other.code == code &&
+          other.name == name &&
+          other.character == character;
 
   @override
-  int get hashCode => Object.hash(code, name);
+  int get hashCode => Object.hash(code, name, character);
 }
 
 class ActionCall {
@@ -238,9 +250,15 @@ class FakeRoomRepository implements RoomRepository {
     required String name,
     required String gameId,
     required int duplicatePoints,
+    required String character,
   }) async {
     createCalls.add(
-      CreateCall(name: name, gameId: gameId, duplicatePoints: duplicatePoints),
+      CreateCall(
+        name: name,
+        gameId: gameId,
+        duplicatePoints: duplicatePoints,
+        character: character,
+      ),
     );
     final gate = createGate;
     if (gate != null) await gate.future;
@@ -250,8 +268,12 @@ class FakeRoomRepository implements RoomRepository {
   }
 
   @override
-  Future<int> joinRoom({required String code, required String name}) async {
-    joinCalls.add(JoinCall(code: code, name: name));
+  Future<int> joinRoom({
+    required String code,
+    required String name,
+    required String character,
+  }) async {
+    joinCalls.add(JoinCall(code: code, name: name, character: character));
     final gate = joinGate;
     if (gate != null) await gate.future;
     final error = joinError;
@@ -307,11 +329,13 @@ class FakeRoomRepository implements RoomRepository {
 PlayerView player({
   required String userId,
   required String name,
+  String? character,
   int score = 0,
   bool isHost = false,
 }) => PlayerView(
   userId: userId,
   name: name,
+  character: character ?? defaultCharacterFor(userId),
   score: score,
   isHost: isHost,
 );

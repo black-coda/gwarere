@@ -18,22 +18,30 @@ class RoomEndpoint extends Endpoint {
     String name,
     String gameId,
     int duplicatePoints,
+    String character,
   ) {
     return _rooms.createRoom(
       session,
       userId: _userId(session),
       name: name,
+      character: character,
       gameId: gameId,
       duplicatePoints: duplicatePoints,
     );
   }
 
-  Future<int> joinRoom(Session session, String code, String name) {
+  Future<int> joinRoom(
+    Session session,
+    String code,
+    String name,
+    String character,
+  ) {
     return _rooms.joinRoom(
       session,
       userId: _userId(session),
       code: code,
       name: name,
+      character: character,
     );
   }
 

@@ -129,6 +129,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<int>(),
               nullable: false,
             ),
+            'character': _is.ParameterDescription(
+              name: 'character',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
           },
           call:
               (
@@ -140,6 +145,7 @@ class Endpoints extends _is.EndpointDispatch {
                     params['name'],
                     params['gameId'],
                     params['duplicatePoints'],
+                    params['character'],
                   ),
         ),
         'joinRoom': _is.MethodConnector(
@@ -155,6 +161,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
+            'character': _is.ParameterDescription(
+              name: 'character',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
           },
           call:
               (
@@ -164,6 +175,7 @@ class Endpoints extends _is.EndpointDispatch {
                 session,
                 params['code'],
                 params['name'],
+                params['character'],
               ),
         ),
         'leaveRoom': _is.MethodConnector(

@@ -49,6 +49,7 @@ class HomeScreen extends StatelessWidget {
         name: playerName,
         gameId: gameId,
         duplicatePoints: duplicatePoints,
+        character: character,
       ),
     );
     try {

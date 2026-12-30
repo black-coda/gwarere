@@ -4,7 +4,6 @@ import 'package:wobbo/wobbo.dart';
 
 import '../../core/game_audio.dart';
 import '../../core/theme.dart';
-import '../../ui/game_character.dart';
 import 'npat_text.dart';
 
 /// Who or what to call the top of a ranking when the first place is shared.
@@ -63,9 +62,7 @@ List<RecapPage> npatRecapPages({
       RecapBar(
         ranked[i].player.name,
         ranked[i].player.score,
-        sticker: ranked[i].player.userId == currentUserId
-            ? currentCharacter
-            : characterFor(ranked[i].player.userId),
+        sticker: ranked[i].player.character,
         color: ranked[i].player.userId == currentUserId
             ? GColors.spruce
             : i.isEven
@@ -85,9 +82,7 @@ List<RecapPage> npatRecapPages({
           : 'Round ${view.roundNumber} leader',
       number: top.score,
       suffix: ' pts',
-      sticker: top.userId == currentUserId
-          ? currentCharacter
-          : characterFor(top.userId),
+      sticker: top.character,
       state: gameOver ? Mood.laugh : Mood.happy,
       caption: gameOver
           ? '${room.players.length} ${room.players.length == 1 ? 'player' : 'players'} · ${view.totalRounds} rounds'

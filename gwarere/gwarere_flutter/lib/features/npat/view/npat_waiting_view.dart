@@ -13,7 +13,6 @@ class NpatWaitingView extends StatelessWidget {
     required this.view,
     required this.players,
     required this.currentUserId,
-    required this.currentCharacter,
     required this.judging,
     required this.live,
     this.youDone = false,
@@ -22,7 +21,6 @@ class NpatWaitingView extends StatelessWidget {
   final NpatView view;
   final List<PlayerView> players;
   final String currentUserId;
-  final String currentCharacter;
 
   /// True while waiting after review, false while waiting after answers.
   final bool judging;
@@ -97,9 +95,7 @@ class NpatWaitingView extends StatelessWidget {
                             judging: judging,
                             live: live,
                             isYou: player.userId == currentUserId,
-                            character: player.userId == currentUserId
-                                ? currentCharacter
-                                : null,
+                            character: player.character,
                           ),
                       ],
                     ),

@@ -75,7 +75,34 @@ class ScoreColumn extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // The role pill sits above the column so it never changes where
+            // the bar starts. Hidden copies keep every column the same height.
+            Visibility(
+              visible: isYou,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 2,
+                ),
+                decoration: BoxDecoration(
+                  color: GColors.spruce,
+                  borderRadius: BorderRadius.circular(GRadius.pill),
+                ),
+                child: Text(
+                  'You',
+                  style: GText.label.copyWith(
+                    color: GColors.white,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: GSpace.xs),
             SizedBox(
+              key: ValueKey('score-bar-$userId'),
               height: barAreaHeight,
               child: Stack(
                 alignment: Alignment.bottomCenter,
@@ -134,12 +161,17 @@ class ScoreColumn extends StatelessWidget {
                 color: ink,
               ),
             ),
-            if (delta != null && delta != 0)
-              Text(
-                '${signedPointsForLabel(delta)} this round',
+            Visibility(
+              visible: delta != null && delta != 0,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: Text(
+                '${signedPointsForLabel(delta ?? 0)} this round',
                 textAlign: TextAlign.center,
                 style: GText.label.copyWith(color: color),
               ),
+            ),
             const SizedBox(height: 2),
             Text(
               name,
@@ -148,23 +180,6 @@ class ScoreColumn extends StatelessWidget {
               textAlign: TextAlign.center,
               style: GText.label.copyWith(color: ink),
             ),
-            if (isYou) ...[
-              const SizedBox(height: GSpace.xs),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: GColors.spruce,
-                  borderRadius: BorderRadius.circular(GRadius.pill),
-                ),
-                child: Text(
-                  'You',
-                  style: GText.label.copyWith(
-                    color: GColors.white,
-                    fontSize: 11,
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),

@@ -60,6 +60,13 @@ class _NpatReviewViewState extends State<NpatReviewView> {
     return 'Player';
   }
 
+  String? _authorCharacter(String userId) {
+    for (final player in widget.players) {
+      if (player.userId == userId) return player.character;
+    }
+    return null;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -215,6 +222,7 @@ class _NpatReviewViewState extends State<NpatReviewView> {
                 key: ValueKey('answer-card-$key'),
                 answer: answer,
                 authorName: authorName,
+                authorCharacter: _authorCharacter(answer.authorId),
                 currentVote: localVote,
                 votesToReject: widget.view.votesToReject,
                 enabled: enabled,

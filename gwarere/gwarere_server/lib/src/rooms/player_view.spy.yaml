@@ -3,5 +3,6 @@ class: PlayerView
 fields:
   userId: String
   name: String
+  character: String
   score: int
   isHost: bool

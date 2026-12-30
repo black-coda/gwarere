@@ -292,6 +292,7 @@ class _RoomEndpoint {
     String name,
     String gameId,
     int duplicatePoints,
+    String character,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -308,6 +309,7 @@ class _RoomEndpoint {
             'name': name,
             'gameId': gameId,
             'duplicatePoints': duplicatePoints,
+            'character': character,
           }),
           serializationManager: _serializationManager,
         );
@@ -328,6 +330,7 @@ class _RoomEndpoint {
     _ist.TestSessionBuilder sessionBuilder,
     String code,
     String name,
+    String character,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -343,6 +346,7 @@ class _RoomEndpoint {
           parameters: _ist.testObjectToJson({
             'code': code,
             'name': name,
+            'character': character,
           }),
           serializationManager: _serializationManager,
         );

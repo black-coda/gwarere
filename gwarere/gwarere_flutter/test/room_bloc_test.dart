@@ -19,8 +19,13 @@ void main() {
     name: 'Ada',
     gameId: 'npat',
     duplicatePoints: 5,
+    character: 'ada',
   );
-  const join = RoomJoinRequested(code: 'ABCD', name: 'Tobi');
+  const join = RoomJoinRequested(
+    code: 'ABCD',
+    name: 'Tobi',
+    character: 'kofi',
+  );
 
   RoomBloc buildBloc(FakeRoomRepository repository) => RoomBloc(
     repository: repository,
@@ -52,7 +57,12 @@ void main() {
       ],
       verify: (_) {
         expect(repository.createCalls, [
-          const CreateCall(name: 'Ada', gameId: 'npat', duplicatePoints: 5),
+          const CreateCall(
+            name: 'Ada',
+            gameId: 'npat',
+            duplicatePoints: 5,
+            character: 'ada',
+          ),
         ]);
         expect(repository.watchCalls, [7]);
       },
@@ -156,7 +166,7 @@ void main() {
       ],
       verify: (_) {
         expect(repository.joinCalls, [
-          const JoinCall(code: 'ABCD', name: 'Tobi'),
+          const JoinCall(code: 'ABCD', name: 'Tobi', character: 'kofi'),
         ]);
         expect(repository.watchCalls, [7]);
       },

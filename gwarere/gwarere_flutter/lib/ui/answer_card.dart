@@ -24,8 +24,7 @@ class AnswerCard extends StatefulWidget {
   final NpatAnswerView answer;
   final String authorName;
 
-  /// The player's chosen character when it is the reader's own device; for
-  /// other players the default character for their id is used.
+  /// The author's chosen wobbo character, shared by the room's server view.
   final String? authorCharacter;
   final int votesToReject;
 

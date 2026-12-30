@@ -38,10 +38,12 @@ class RoomService {
     Session session, {
     required String userId,
     required String name,
+    required String character,
     required String gameId,
     required int duplicatePoints,
   }) async {
     final cleanName = RoomRules.validateName(name);
+    final cleanCharacter = RoomRules.validateCharacter(character);
     final cleanGameId = RoomRules.validateGameId(gameId);
     RoomRules.validateDuplicatePoints(duplicatePoints);
     if (_games.byId(cleanGameId) == null) {
@@ -72,7 +74,13 @@ class RoomService {
           final id = room.id!;
           await Player.db.insertRow(
             session,
-            Player(roomId: id, userId: userId, name: cleanName, score: 0),
+            Player(
+              roomId: id,
+              userId: userId,
+              name: cleanName,
+              character: cleanCharacter,
+              score: 0,
+            ),
             transaction: transaction,
           );
           return id;
@@ -107,8 +115,10 @@ class RoomService {
     required String userId,
     required String code,
     required String name,
+    required String character,
   }) async {
     final cleanName = RoomRules.validateName(name);
+    final cleanCharacter = RoomRules.validateCharacter(character);
     final cleanCode = RoomRules.normalizeCode(code);
     final now = _clock();
     _joinLimiter.ensureAllowed(userId, now: now);
@@ -144,13 +154,17 @@ class RoomService {
 
         if (existing != null) {
           // Coming back to a room you are already in is not an error. Only a
-          // changed name is worth a new version and a broadcast.
-          if (existing.name == cleanName) {
+          // changed name or character is worth a new version and a broadcast.
+          if (existing.name == cleanName &&
+              existing.character == cleanCharacter) {
             return (roomId: roomId, version: null);
           }
           await Player.db.updateRow(
             session,
-            existing.copyWith(name: cleanName),
+            existing.copyWith(
+              name: cleanName,
+              character: cleanCharacter,
+            ),
             transaction: transaction,
           );
         } else {
@@ -166,6 +180,7 @@ class RoomService {
               roomId: roomId,
               userId: userId,
               name: cleanName,
+              character: cleanCharacter,
               score: 0,
             ),
             transaction: transaction,
@@ -700,6 +715,7 @@ class RoomService {
         PlayerView(
           userId: player.userId,
           name: player.name,
+          character: player.character,
           score: player.score,
           isHost: player.userId == room.hostId,
         ),

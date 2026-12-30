@@ -5,6 +5,7 @@ fields:
   roomId: int, relation(parent=room)
   userId: String
   name: String
+  character: String, default='ada'
   score: int
 indexes:
   player_room_user_idx:

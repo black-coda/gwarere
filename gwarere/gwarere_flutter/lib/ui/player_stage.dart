@@ -16,15 +16,11 @@ class PlayerStage extends StatefulWidget {
     super.key,
     required this.players,
     required this.currentUserId,
-    this.currentCharacter,
     this.live = true,
   });
 
   final List<PlayerView> players;
   final String currentUserId;
-
-  /// The wobbo character chosen on this phone for [currentUserId].
-  final String? currentCharacter;
 
   /// While reconnecting everyone's character sleeps.
   final bool live;
@@ -250,9 +246,7 @@ class _PlayerStageState extends State<PlayerStage>
           key: ValueKey('player-${player.userId}'),
           userId: player.userId,
           name: player.name,
-          character: player.userId == widget.currentUserId
-              ? widget.currentCharacter
-              : null,
+          character: player.character,
           heroTag: player.userId == widget.currentUserId
               ? 'character-${player.userId}'
               : null,

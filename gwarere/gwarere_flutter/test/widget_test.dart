@@ -252,6 +252,7 @@ void main() {
           name: 'Adéọlá Ọ̀ṣun',
           gameId: 'npat',
           duplicatePoints: 5,
+          character: 'leila',
         ),
       ]);
       expect(

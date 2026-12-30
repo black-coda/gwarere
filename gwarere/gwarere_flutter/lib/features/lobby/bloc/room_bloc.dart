@@ -131,18 +131,25 @@ final class RoomCreateRequested extends RoomEvent {
     required this.name,
     required this.gameId,
     required this.duplicatePoints,
+    required this.character,
   });
 
   final String name;
   final String gameId;
   final int duplicatePoints;
+  final String character;
 }
 
 final class RoomJoinRequested extends RoomEvent {
-  const RoomJoinRequested({required this.code, required this.name});
+  const RoomJoinRequested({
+    required this.code,
+    required this.name,
+    required this.character,
+  });
 
   final String code;
   final String name;
+  final String character;
 }
 
 final class RoomLeftRequested extends RoomEvent {
@@ -228,6 +235,7 @@ class RoomBloc extends Bloc<RoomEvent, RoomState> {
         name: event.name,
         gameId: event.gameId,
         duplicatePoints: event.duplicatePoints,
+        character: event.character,
       );
       if (emit.isDone) return;
       emit(RoomConnecting(created.roomId));
@@ -251,6 +259,7 @@ class RoomBloc extends Bloc<RoomEvent, RoomState> {
       final roomId = await repository.joinRoom(
         code: event.code,
         name: event.name,
+        character: event.character,
       );
       if (emit.isDone) return;
       emit(RoomConnecting(roomId));

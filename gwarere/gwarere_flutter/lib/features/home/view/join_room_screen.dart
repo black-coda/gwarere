@@ -73,7 +73,13 @@ class _JoinRoomScreenState extends State<JoinRoomScreen> {
 
     setState(() => _codeError = null);
     final outcome = bloc.stream.firstWhere((state) => state is! RoomSubmitting);
-    bloc.add(RoomJoinRequested(code: code, name: widget.playerName));
+    bloc.add(
+      RoomJoinRequested(
+        code: code,
+        name: widget.playerName,
+        character: widget.character,
+      ),
+    );
     try {
       final next = await outcome;
       return next is RoomConnecting || next is RoomLive;

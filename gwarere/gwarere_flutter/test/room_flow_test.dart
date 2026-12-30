@@ -146,7 +146,12 @@ void main() {
     await settle(tester);
 
     expect(rooms.createCalls, [
-      const CreateCall(name: 'Ada', gameId: 'npat', duplicatePoints: 5),
+      const CreateCall(
+        name: 'Ada',
+        gameId: 'npat',
+        duplicatePoints: 5,
+        character: 'ada',
+      ),
     ]);
     expect(rooms.watchCalls, [7]);
     expect(find.text('Lobby'), findsOneWidget);
@@ -171,6 +176,72 @@ void main() {
     expect(rooms.startGameCalls, isEmpty);
     expect(find.text('Invite at least one friend to start.'), findsOneWidget);
     expect(find.text('Lobby'), findsOneWidget);
+  });
+
+  testWidgets('host and guest see every player\'s chosen character', (
+    tester,
+  ) async {
+    final hostWatch = StreamController<RoomView>();
+    final hostRooms = FakeRoomRepository(watchStreams: [hostWatch.stream]);
+    final hostAda = player(
+      userId: 'user-1',
+      name: 'Ada',
+      character: 'zoe',
+      isHost: true,
+    );
+    final guestTobi = player(
+      userId: 'guest-1',
+      name: 'Tobi',
+      character: 'kofi',
+    );
+    final sharedView = roomView(
+      hostId: 'user-1',
+      players: [hostAda, guestTobi],
+      version: 1,
+    );
+    hostWatch.add(sharedView);
+
+    await _pumpSignedIn(tester, rooms: hostRooms, character: 'zoe');
+    await _tap(tester, find.text('Create room'));
+    expect(_sticker(tester, 'user-1').character, 'zoe');
+    expect(_sticker(tester, 'guest-1').character, 'kofi');
+    expect(
+      hostRooms.createCalls.single,
+      const CreateCall(
+        name: 'Ada',
+        gameId: 'npat',
+        duplicatePoints: 5,
+        character: 'zoe',
+      ),
+    );
+
+    hostWatch.close();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+
+    final guestWatch = StreamController<RoomView>();
+    final guestRooms = FakeRoomRepository(
+      watchStreams: [guestWatch.stream],
+    );
+    guestWatch.add(sharedView);
+    await _pumpSignedIn(
+      tester,
+      rooms: guestRooms,
+      userId: 'guest-1',
+      name: 'Tobi',
+      character: 'kofi',
+    );
+    await _tap(tester, find.text('Join room'));
+    await tester.enterText(find.byType(TextField), 'ABCD');
+    await settle(tester, total: const Duration(milliseconds: 300));
+    await _tap(tester, find.text('Join room'));
+
+    expect(_sticker(tester, 'user-1').character, 'zoe');
+    expect(_sticker(tester, 'guest-1').character, 'kofi');
+    expect(
+      guestRooms.joinCalls.single,
+      const JoinCall(code: 'ABCD', name: 'Tobi', character: 'kofi'),
+    );
   });
 
   testWidgets('shows why a room could not be created and lets you retry', (
@@ -324,7 +395,9 @@ void main() {
       find.text('No room has this code. Check it and try again.'),
       findsOneWidget,
     );
-    expect(rooms.joinCalls, [const JoinCall(code: 'ZZZZ', name: 'Tobi')]);
+    expect(rooms.joinCalls, [
+      const JoinCall(code: 'ZZZZ', name: 'Tobi', character: 'ada'),
+    ]);
 
     rooms.joinError = null;
     await tester.enterText(find.byType(TextField), 'ab cd');

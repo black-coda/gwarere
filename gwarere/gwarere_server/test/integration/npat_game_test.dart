@@ -24,8 +24,9 @@ void main() {
           'Ada',
           'npat',
           duplicatePoints,
+          'ada',
         );
-        await endpoints.room.joinRoom(guest, created.code, 'Tobi');
+        await endpoints.room.joinRoom(guest, created.code, 'Tobi', 'kofi');
         return created;
       }
 
@@ -105,6 +106,7 @@ void main() {
             'Ada',
             'npat',
             5,
+            'ada',
           );
 
           await expectLater(

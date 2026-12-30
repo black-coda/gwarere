@@ -98,9 +98,7 @@ class NpatWinnersView extends StatelessWidget {
                         child: _WinnerRow(
                           entry: entry,
                           isYou: entry.player.userId == currentUserId,
-                          character: entry.player.userId == currentUserId
-                              ? currentCharacter
-                              : null,
+                          character: entry.player.character,
                           live: live,
                         ),
                       ),
@@ -186,9 +184,7 @@ class _WinnerSpotlight extends StatelessWidget {
                     _WinnerSpotlightCharacter(
                       key: ValueKey('winner-${entry.player.userId}'),
                       userId: entry.player.userId,
-                      character: entry.player.userId == currentUserId
-                          ? currentCharacter
-                          : null,
+                      character: entry.player.character,
                       size: winners.length > 1 ? 112 : 156,
                       live: live,
                     ),
