@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required for release builds: the debug/profile manifests declare it
+         too, but a release APK merges only this file and would otherwise have
+         no network access at all. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="gwarere"
         android:name="${applicationName}"

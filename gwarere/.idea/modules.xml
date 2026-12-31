@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ProjectModuleManager">
+    <modules>
+      <module fileurl="file://$PROJECT_DIR$/gwarere_client/gwarere_client.iml" filepath="$PROJECT_DIR$/gwarere_client/gwarere_client.iml" group="gwarere" />
+      <module fileurl="file://$PROJECT_DIR$/gwarere_server/gwarere_server.iml" filepath="$PROJECT_DIR$/gwarere_server/gwarere_server.iml" group="gwarere" />
+      <module fileurl="file://$PROJECT_DIR$/gwarere_flutter/gwarere_flutter.iml" filepath="$PROJECT_DIR$/gwarere_flutter/gwarere_flutter.iml" group="gwarere" />
+    </modules>
+  </component>
+</project>

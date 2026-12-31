@@ -73,6 +73,7 @@ abstract final class GText {
     height: 18 / 13,
     fontWeight: FontWeight.w600,
   );
+  static const hg = TextStyle(fontFamily: GFonts.rogue, fontSize: 12);
 }
 
 /// Spacing steps from the guide.

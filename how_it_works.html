@@ -755,9 +755,12 @@ flowchart LR
               run the server background process while you attach to it interactively.
             </li>
             <li>
-              <strong>Connect to the API.</strong> The app reads its server URL from
-              <code>gwarere_flutter/assets/config.json</code>:
-              <code>{"apiUrl": "http://localhost:8080"}</code>, or defaults to localhost.
+              <strong>Connect to the API.</strong> The app resolves its server URL from
+              <code>--dart-define=SERVER_URL=…</code> when set, otherwise from
+              <code>gwarere_flutter/assets/config.json</code>, otherwise from a
+              platform-aware default (<code>10.0.2.2:8080</code> on the Android
+              emulator — where <code>localhost</code> is the emulator itself —
+              and <code>localhost:8080</code> elsewhere).
               On a physical phone use your computer's LAN IP via
               <code>--dart-define=SERVER_URL=http://192.168.x.x:8080</code>.
             </li>

@@ -10,10 +10,12 @@ class SoftIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.iconSize,
   });
 
   final IconData icon;
   final String tooltip;
+  final double? iconSize;
 
   /// Null shows the disabled state.
   final VoidCallback? onPressed;
@@ -52,7 +54,12 @@ class SoftIconButton extends StatelessWidget {
                   ]
                 : null,
           ),
-          child: Icon(icon, size: 22, color: foreground),
+          child: Icon(
+            icon,
+            size: iconSize ?? 22,
+            color: foreground,
+            weight: 5,
+          ),
         ),
       ),
     );

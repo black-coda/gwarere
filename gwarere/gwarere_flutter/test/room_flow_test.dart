@@ -470,6 +470,60 @@ void main() {
     expect(rooms.leaveCalls, isEmpty);
   });
 
+  testWidgets('the back button asks before leaving and Leave goes home', (
+    tester,
+  ) async {
+    final watch = StreamController<RoomView>();
+    final rooms = FakeRoomRepository(watchStreams: [watch.stream]);
+    watch.add(aloneView);
+
+    await _pumpSignedIn(tester, rooms: rooms);
+    await _tap(tester, find.text('Create room'));
+
+    await _tap(tester, find.byTooltip('Back'));
+
+    expect(find.text('Leave the room?'), findsOneWidget);
+    expect(find.text('Stay'), findsOneWidget);
+    await _tap(tester, find.text('Leave'));
+
+    expect(rooms.leaveCalls, [7]);
+    expect(find.text('Create room'), findsOneWidget);
+    expect(find.text('Playing as Ada'), findsOneWidget);
+  });
+
+  testWidgets('the back button is off while the room reconnects', (
+    tester,
+  ) async {
+    final first = StreamController<RoomView>();
+    final second = StreamController<RoomView>();
+    final rooms = FakeRoomRepository(
+      watchStreams: [first.stream, second.stream],
+    );
+    first.add(aloneView);
+    second.add(togetherView);
+
+    await _pumpSignedIn(tester, rooms: rooms);
+    await _tap(tester, find.text('Create room'));
+
+    first.addError(const RoomUnavailable());
+    await first.close();
+    await settle(tester, total: const Duration(milliseconds: 400));
+
+    // Reconnecting has nothing to leave yet, so the button does nothing.
+    await tester.tap(find.byTooltip('Back'));
+    await settle(tester, total: const Duration(milliseconds: 300));
+    expect(find.text('Leave the room?'), findsNothing);
+    expect(rooms.leaveCalls, isEmpty);
+
+    await tester.pump(const Duration(seconds: 1));
+    await settle(tester, total: const Duration(seconds: 5));
+
+    await _tap(tester, find.byTooltip('Back'));
+    expect(find.text('Leave the room?'), findsOneWidget);
+    await _tap(tester, find.text('Stay'));
+    expect(rooms.leaveCalls, isEmpty);
+  });
+
   testWidgets('reconnecting keeps the lobby, disables leaving and resumes', (
     tester,
   ) async {

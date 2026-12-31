@@ -52,7 +52,10 @@ class _HomeShellState extends State<HomeShell> {
         sizing: StackFit.expand,
         index: _index,
         children: [
-          GamesScreen(initialGameId: HomeScreen.gameId),
+          GamesScreen(
+            playerName: widget.playerName,
+            character: widget.character,
+          ),
           HomeScreen(
             userId: widget.userId,
             playerName: widget.playerName,

@@ -1,3 +1,4 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:gwarere_client/gwarere_client.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +11,7 @@ import '../../../ui/game_character.dart';
 import '../../../ui/pill_button.dart';
 import '../../../ui/player_stage.dart';
 import '../../../ui/room_code.dart';
+import '../../../ui/soft_icon_button.dart';
 import '../bloc/room_bloc.dart';
 import '../data/lobby_tour_store.dart';
 
@@ -264,6 +266,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                 notice: notice,
                 hostNotice: _hostNotice,
                 onDismissHostNotice: () => setState(() => _hostNotice = null),
+                onBack: _handleSystemBack,
                 onLeave: _confirmLeave,
                 codeKey: _codeKey,
                 stageKey: _stageKey,
@@ -280,6 +283,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                 notice: notice,
                 hostNotice: _hostNotice,
                 onDismissHostNotice: () => setState(() => _hostNotice = null),
+                onBack: _handleSystemBack,
                 onLeave: _confirmLeave,
                 codeKey: _codeKey,
                 stageKey: _stageKey,
@@ -295,6 +299,7 @@ class _LobbyScreenState extends State<LobbyScreen> {
                 leaving: true,
                 hostNotice: _hostNotice,
                 onDismissHostNotice: () => setState(() => _hostNotice = null),
+                onBack: _handleSystemBack,
                 onLeave: _confirmLeave,
                 codeKey: _codeKey,
                 stageKey: _stageKey,
@@ -323,6 +328,7 @@ class _LobbyView extends StatelessWidget {
     required this.leaving,
     required this.hostNotice,
     required this.onDismissHostNotice,
+    required this.onBack,
     required this.onLeave,
     required this.codeKey,
     required this.stageKey,
@@ -339,6 +345,10 @@ class _LobbyView extends StatelessWidget {
   final String? notice;
   final String? hostNotice;
   final VoidCallback onDismissHostNotice;
+
+  /// Leaves the room the way the system back gesture does: ask first, then
+  /// go home. Disabled while the room is reconnecting or already leaving.
+  final VoidCallback onBack;
   final VoidCallback onLeave;
   final GlobalKey codeKey;
   final GlobalKey stageKey;
@@ -388,6 +398,7 @@ class _LobbyView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // const SizedBox(height: GSpace.sm),
                   if (isReconnecting) ...[
                     // The liquid banner shown on reconnect carries the words;
                     // this keeps the state readable if it has already faded.
@@ -416,11 +427,38 @@ class _LobbyView extends StatelessWidget {
                     const SizedBox(height: GSpace.sm),
                   ],
                   Enter(
-                    order: 0,
+                    order: 1,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text('Lobby', style: theme.textTheme.headlineMedium),
+                        Row(
+                          mainAxisAlignment: .spaceBetween,
+                          children: [
+                            Text(
+                              'Lobby',
+                              style: theme.textTheme.headlineMedium,
+                            ),
+                            Enter(
+                              order: 0,
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: SizedBox.square(
+                                  dimension: 30,
+                                  child: Center(
+                                    child: SoftIconButton(
+                                      icon: CupertinoIcons.square_arrow_left,
+                                      tooltip: 'Back',
+                                      iconSize: 16,
+                                      onPressed: actionsDisabled
+                                          ? null
+                                          : onBack,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                         const SizedBox(height: GSpace.xs),
                         Wrap(
                           spacing: GSpace.sm,
@@ -441,7 +479,7 @@ class _LobbyView extends StatelessWidget {
                   ),
                   const SizedBox(height: GSpace.md),
                   Enter(
-                    order: 1,
+                    order: 2,
                     child: Container(
                       key: stageKey,
                       decoration: BoxDecoration(
@@ -472,12 +510,12 @@ class _LobbyView extends StatelessWidget {
                   ),
                   const SizedBox(height: GSpace.md),
                   Enter(
-                    order: 2,
+                    order: 3,
                     child: RoomCode(key: codeKey, code: view.code),
                   ),
                   const SizedBox(height: GSpace.md),
                   Enter(
-                    order: 3,
+                    order: 4,
                     child: _SettingsCard(
                       key: settingsKey,
                       duplicatePoints: view.duplicatePoints,
@@ -485,7 +523,7 @@ class _LobbyView extends StatelessWidget {
                   ),
                   const SizedBox(height: GSpace.lg),
                   Enter(
-                    order: 4,
+                    order: 5,
                     child: isHost
                         ? Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -522,7 +560,7 @@ class _LobbyView extends StatelessWidget {
                   ),
                   const SizedBox(height: GSpace.md),
                   Enter(
-                    order: 5,
+                    order: 6,
                     child: SoftButton(
                       key: leaveKey,
                       label: leaving ? 'Leaving room…' : 'Leave room',

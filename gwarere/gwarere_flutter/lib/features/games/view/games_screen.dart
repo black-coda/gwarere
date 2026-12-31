@@ -1,32 +1,45 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
 
 import '../../../core/theme.dart';
 import '../../../ui/game_card.dart';
+import '../../lobby/bloc/room_bloc.dart';
 import '../game_catalog.dart';
+import 'game_detail_screen.dart';
 
 /// Every game the app has, in one list of cards.
 ///
-/// Tapping a card marks it selected, so you can see at a glance which game is
-/// the one on offer. Rooms are still created from Home.
-class GamesScreen extends StatefulWidget {
-  const GamesScreen({super.key, this.initialGameId = 'npat'});
+/// Tapping a card leaves the list for that game's own screen: what it is,
+/// how it goes, what it pays, and the button that starts a room of it.
+class GamesScreen extends StatelessWidget {
+  const GamesScreen({
+    super.key,
+    required this.playerName,
+    required this.character,
+  });
 
-  /// The game selected when the screen opens.
-  final String initialGameId;
+  /// The name and wobbo character of the player starting the room, handed
+  /// on to the game's screen.
+  final String playerName;
+  final String character;
 
-  @override
-  State<GamesScreen> createState() => _GamesScreenState();
-}
-
-class _GamesScreenState extends State<GamesScreen> {
-  late String _selectedId;
-
-  @override
-  void initState() {
-    super.initState();
-    final known = gameCatalog.any((game) => game.id == widget.initialGameId);
-    _selectedId = known ? widget.initialGameId : gameCatalog.first.id;
+  void _open(BuildContext context, GameEntry game) {
+    // The room bloc sits below the navigator, in the signed-in flow, so the
+    // route is handed its own reference to the same bloc.
+    final bloc = context.read<RoomBloc>();
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BlocProvider<RoomBloc>.value(
+          value: bloc,
+          child: GameDetailScreen(
+            game: game,
+            playerName: playerName,
+            character: character,
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -77,8 +90,7 @@ class _GamesScreenState extends State<GamesScreen> {
                         name: game.name,
                         playersLabel: game.playersLabel,
                         character: game.sticker,
-                        selected: game.id == _selectedId,
-                        onTap: () => setState(() => _selectedId = game.id),
+                        onTap: () => _open(context, game),
                       ),
                     ),
                     const SizedBox(height: GSpace.sm),

@@ -12,7 +12,6 @@ import '../../../ui/pill_button.dart';
 import '../../../ui/tease_bubble.dart';
 import '../../games/game_catalog.dart';
 import '../../lobby/bloc/room_bloc.dart';
-import 'join_stack.dart';
 
 /// Home: your character, the game on offer, and the two ways into a room.
 ///
@@ -38,7 +37,10 @@ class HomeScreen extends StatelessWidget {
   final VoidCallback onJoinRoom;
 
   static const String gameId = 'npat';
-  static const int duplicatePoints = 5;
+
+  /// What a shared answer pays in a room of this game, as the server takes
+  /// it. The same number as the catalog says the game is worth.
+  static const int duplicatePoints = npatDuplicatePoints;
 
   Future<bool> _create(BuildContext context) async {
     final bloc = context.read<RoomBloc>();
@@ -157,56 +159,58 @@ class HomeScreen extends StatelessWidget {
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.fromLTRB(
-                                GSpace.md,
-                                GSpace.lg,
-                                GSpace.md,
-                                GSpace.lg,
-                              ),
-                              decoration: BoxDecoration(
-                                color: scheme.surface,
-                                borderRadius: BorderRadius.circular(
-                                  GRadius.card,
+                            Center(
+                              child: Container(
+                                padding: const EdgeInsets.fromLTRB(
+                                  GSpace.md,
+                                  GSpace.lg,
+                                  GSpace.md,
+                                  GSpace.lg,
                                 ),
-                              ),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Hero(
-                                    tag: 'character-$userId',
-                                    // The app is already wrapped in one
-                                    // LookAtPointer, so a finger anywhere on
-                                    // this card turns the character's eyes.
-                                    child: GameCharacter.forUser(
-                                      userId: userId,
-                                      character: character,
-                                      size: 168,
-                                      semanticLabel:
-                                          '$playerName, your character',
-                                      reactsToTap: true,
-                                    ),
+                                decoration: BoxDecoration(
+                                  color: scheme.surface,
+                                  borderRadius: BorderRadius.circular(
+                                    GRadius.card,
                                   ),
-                                  const SizedBox(height: GSpace.md),
-                                  Text(
-                                    'Playing as $playerName',
-                                    textAlign: TextAlign.center,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: GText.title.copyWith(
-                                      fontSize: 18,
-                                      height: 24 / 18,
-                                      color: ink,
-                                      fontFamily: GFonts.heading,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Hero(
+                                      tag: 'character-$userId',
+                                      // The app is already wrapped in one
+                                      // LookAtPointer, so a finger anywhere on
+                                      // this card turns the character's eyes.
+                                      child: GameCharacter.forUser(
+                                        userId: userId,
+                                        character: character,
+                                        size: 168,
+                                        semanticLabel:
+                                            '$playerName, your character',
+                                        reactsToTap: true,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: GSpace.md),
+                                    Text(
+                                      'Playing as $playerName',
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: GText.title.copyWith(
+                                        fontSize: 18,
+                                        height: 24 / 18,
+                                        color: ink,
+                                        fontFamily: GFonts.heading,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                             // The character says something every so often.
                             Positioned(
                               top: 4,
-                              right: 10,
+                              right: -10,
                               child: TeaseBubble(name: playerName),
                             ),
                           ],
@@ -248,11 +252,27 @@ class HomeScreen extends StatelessWidget {
                       // The deck fills the space under Join room: swipe a card
                       // away, tap it to read how the game goes.
                       const SizedBox(height: GSpace.xl),
-                      Enter(
-                        order: 6,
-                        child: JoinStack(games: gameCatalog),
-                      ),
+                      // Enter(
+                      //   order: 6,
+                      //   // child: JoinStack(games: gameCatalog),
+                      // ),
                       const SizedBox(height: GSpace.lg),
+
+                      Text.rich(
+                        TextSpan(
+                          text: "created by",
+                          style: TextStyle(
+                            fontFamily: GFonts.inter,
+                            fontSize: 10,
+                            fontStyle: FontStyle.italic,
+                          ),
+                          children: [
+                            TextSpan(text: " :Sokwharobo", style: GText.hg),
+                          ],
+                        ),
+
+                        textAlign: .end,
+                      ),
                     ],
                   ),
                 ),

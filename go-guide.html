@@ -2070,8 +2070,9 @@ func (w *Worker) Run(ctx context.Context) error {
 
           <p>
             Base URL handling stays the same: <code>SERVER_URL</code> dart-define
-            or <code>assets/config.json</code>, default
-            <code>http://localhost:8080</code>. Derive WebSocket URLs by switching
+            or <code>assets/config.json</code>, default platform-aware
+            (<code>http://10.0.2.2:8080</code> on the Android emulator,
+            <code>http://localhost:8080</code> elsewhere). Derive WebSocket URLs by switching
             <code>http</code>→<code>ws</code> and <code>https</code>→<code>wss</code>,
             keeping any base path. For Flutter web with cross-origin cookies,
             enable credentialed browser requests and list the exact web origin in

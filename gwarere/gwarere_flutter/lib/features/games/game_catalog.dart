@@ -3,21 +3,63 @@ class GameEntry {
   const GameEntry({
     required this.id,
     required this.name,
-    required this.playersLabel,
+    required this.minPlayers,
     required this.rule,
+    required this.about,
+    required this.howToPlay,
+    required this.scoring,
+    this.scoringNote,
+    this.rounds,
+    this.timePerRound,
     this.sticker = 'pencil',
+    this.duplicatePoints = 5,
   });
 
   /// The id the server knows the game by, such as `npat`.
   final String id;
   final String name;
-  final String playersLabel;
+
+  /// The fewest players a room of this game needs. Both the card's label
+  /// and the short chip under the title come from it.
+  final int minPlayers;
+
+  /// '2 or more players' — what the cards say.
+  String get playersLabel => '$minPlayers or more players';
+
+  /// '2+ players' — the short chip on the game's own screen.
+  String get playersShortLabel => '$minPlayers+ players';
+
+  /// How long one answering round lasts, when the game is timed. Null
+  /// hides the time chip on the game's own screen.
+  final Duration? timePerRound;
+
+  /// How many rounds make a full game, when the game counts rounds. Null
+  /// hides the rounds chip.
+  final int? rounds;
 
   /// The one-line rule on the back of the card in the Home deck.
   final String rule;
 
+  /// A short line saying what the game is, shown under the title on
+  /// the game's own screen.
+  final String about;
+
+  /// How the game goes, one step per line, in play order.
+  final List<String> howToPlay;
+
+  /// What each kind of answer is worth, as `what` and `points` pairs.
+  final List<({String what, String points})> scoring;
+
+  /// A rule worth spelling out under the points, such as what a tied vote
+  /// does. Null shows no note.
+  final String? scoringNote;
+
   /// The wobbo sticker drawn on the card.
   final String sticker;
+
+  /// What a shared answer is worth in a room of this game, as the server
+  /// accepts it: 5, 0 or -5.
+  final int duplicatePoints;
 }
 
 /// The games we have today.
@@ -28,9 +70,44 @@ class GameEntry {
 const gameCatalog = [
   GameEntry(
     id: 'npat',
-    name: 'Name Place Animal Thing',
-    playersLabel: '2 or more players',
+    name: 'I Call On',
+    minPlayers: npatMinPlayers,
+    rounds: npatRounds,
+    timePerRound: npatAnswerTime,
     rule: 'Fill in all four before the timer runs out.',
+    about: 'One letter, four answers. Rare answers win more.',
+    howToPlay: [
+      'Everyone gets the same letter to start.',
+      'You have $npatAnswerSeconds seconds to write a Name, a Place, an '
+          'Animal and a Thing that start with it.',
+      'Vote to keep or vote out each answer — you can change your vote '
+          'until the round ends.',
+      'Answers that stay earn points, and the ones nobody else wrote earn '
+          'more.',
+      'After $npatRounds rounds, the player with the highest score wins.',
+    ],
+    scoring: [
+      (what: 'An answer nobody else wrote', points: '$npatUniquePoints'),
+      (
+        what: 'An answer someone else also wrote',
+        points: '$npatDuplicatePoints',
+      ),
+      (what: 'Left blank, or voted out by the group', points: '0'),
+    ],
+    scoringNote: 'A tied vote leaves the answer in.',
     sticker: 'pencil',
+    duplicatePoints: npatDuplicatePoints,
   ),
 ];
+
+/// What a shared answer pays in a room of NPAT, and what the app asks the
+/// server for when it creates one.
+const npatDuplicatePoints = 5;
+
+/// The rules the server runs NPAT by (`NpatRules` in `npat_rules.dart`),
+/// mirrored here so the screen can explain them before anyone joins.
+const npatUniquePoints = 10;
+const npatMinPlayers = 2;
+const npatRounds = 5;
+const npatAnswerSeconds = 90;
+const npatAnswerTime = Duration(seconds: npatAnswerSeconds);
