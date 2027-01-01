@@ -16,6 +16,9 @@ import 'npat/npat_category.dart' as _iazfk3x9;
 part 'npat/finish_review.dart';
 part 'npat/submit_answers.dart';
 part 'npat/vote_answer.dart';
+part 'og/finish_grading.dart';
+part 'og/pick_letter.dart';
+part 'og/grade_answer.dart';
 
 /// Base type for one move a player can make in a round. Each game defines
 /// its own concrete subclasses.

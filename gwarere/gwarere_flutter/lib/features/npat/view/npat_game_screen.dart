@@ -6,17 +6,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
 
 import '../../../core/game_audio.dart';
+import '../../../ui/game_scaffold.dart';
+import '../../../ui/waiting_view.dart';
 import '../../lobby/bloc/room_bloc.dart';
 import '../../lobby/data/room_repository.dart';
 import '../bloc/npat_bloc.dart';
 import '../npat_recap.dart';
 import '../npat_text.dart';
 import 'npat_answers_view.dart';
-import 'npat_game_scaffold.dart';
 import 'npat_letter_view.dart';
 import 'npat_results_view.dart';
 import 'npat_review_view.dart';
-import 'npat_waiting_view.dart';
 import 'npat_winners_view.dart';
 
 /// The whole NPAT game for one player: routes between Letter, Answers,
@@ -294,9 +294,9 @@ class _NpatGameScreenState extends State<NpatGameScreen> {
             view.ownAnswers != null ||
             view.donePlayerIds.contains(widget.currentUserId);
         if (submitted) {
-          return NpatWaitingView(
+          return WaitingView(
             key: const ValueKey('waiting-answering'),
-            view: view,
+            donePlayerIds: view.donePlayerIds,
             players: room.players,
             currentUserId: widget.currentUserId,
             judging: false,
@@ -326,9 +326,9 @@ class _NpatGameScreenState extends State<NpatGameScreen> {
         );
       case NpatPhase.review:
         if (view.donePlayerIds.contains(widget.currentUserId)) {
-          return NpatWaitingView(
+          return WaitingView(
             key: const ValueKey('waiting-review'),
-            view: view,
+            donePlayerIds: view.donePlayerIds,
             players: room.players,
             currentUserId: widget.currentUserId,
             judging: true,
@@ -385,7 +385,7 @@ class _NpatGameScreenState extends State<NpatGameScreen> {
 
             return BlocBuilder<NpatBloc, NpatState>(
               builder: (context, npatState) {
-                return NpatGameScaffold(
+                return GameScaffold(
                   roomCode: view.code,
                   roundLabel:
                       'Round ${npat.roundNumber} of ${npat.totalRounds}',

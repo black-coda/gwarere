@@ -1,0 +1,3 @@
+### End grading and score the round. Only the master may finish.
+class: FinishGrading
+extends: PlayerAction

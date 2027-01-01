@@ -16,7 +16,10 @@ import '../protocol.dart' as _iv35mfmj;
 import 'npat/npat_answer_view.dart' as _imd4x63v;
 import 'npat/npat_answers.dart' as _iimw8cqz;
 import 'npat/npat_phase.dart' as _ito06c12;
+import 'og/og_answer_view.dart' as _ieglhz6m;
+import 'og/og_phase.dart' as _i5ygdajp;
 part 'npat/npat_view.dart';
+part 'og/og_view.dart';
 
 /// Base type for the part of a round one player may see. Each game defines
 /// its own concrete subclasses.
@@ -29,6 +32,8 @@ sealed class GameView
   @_is.useResult
   GameView copyWith();
 }
+
+class _Undefined {}
 
 class _UndefinedNpatView$ownAnswers extends _is.UndefinedSentinel
     implements _iimw8cqz.NpatAnswers {

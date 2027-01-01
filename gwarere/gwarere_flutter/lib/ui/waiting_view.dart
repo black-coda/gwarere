@@ -2,27 +2,30 @@ import 'package:gwarere_client/gwarere_client.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
 
-import '../../../core/theme.dart';
-import '../../../ui/game_character.dart';
-import '../../../ui/sticker_avatar.dart';
+import '../core/theme.dart';
+import 'game_character.dart';
+import 'sticker_avatar.dart';
 
 /// Who has finished and who is still thinking. Tap a friend to poke them.
-class NpatWaitingView extends StatelessWidget {
-  const NpatWaitingView({
+class WaitingView extends StatelessWidget {
+  const WaitingView({
     super.key,
-    required this.view,
+    required this.donePlayerIds,
     required this.players,
     required this.currentUserId,
     required this.judging,
     required this.live,
     this.youDone = false,
+    this.title,
+    this.body,
   });
 
-  final NpatView view;
+  /// Players who have already sent their move for this round.
+  final List<String> donePlayerIds;
   final List<PlayerView> players;
   final String currentUserId;
 
-  /// True while waiting after review, false while waiting after answers.
+  /// True while waiting after judging, false while waiting after answers.
   final bool judging;
   final bool live;
 
@@ -30,15 +33,21 @@ class NpatWaitingView extends StatelessWidget {
   /// has not arrived yet, so they already count as finished.
   final bool youDone;
 
+  /// Overrides for games whose wait is not the standard answers/judging one.
+  final String? title;
+  final String? body;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final ink = scheme.onSurface;
-    final title = judging ? 'Review sent' : 'Answers sent';
-    final body = judging
-        ? 'Waiting for the others to finish judging.'
-        : 'Waiting for the others to finish writing.';
-    final done = {...view.donePlayerIds};
+    final heading = title ?? (judging ? 'Review sent' : 'Answers sent');
+    final message =
+        body ??
+        (judging
+            ? 'Waiting for the others to finish judging.'
+            : 'Waiting for the others to finish writing.');
+    final done = {...donePlayerIds};
     if (youDone) done.add(currentUserId);
 
     return LayoutBuilder(
@@ -62,13 +71,13 @@ class NpatWaitingView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Text(
-                      title,
+                      heading,
                       textAlign: TextAlign.center,
                       style: GText.headline.copyWith(color: ink),
                     ),
                     const SizedBox(height: GSpace.sm),
                     Text(
-                      body,
+                      message,
                       textAlign: TextAlign.center,
                       style: GText.body.copyWith(
                         color: ink.withValues(alpha: 0.75),

@@ -1,0 +1,9 @@
+### Keep or reject one answer while grading. Only the master may grade,
+### and they may grade their own card too.
+class: GradeAnswer
+extends: PlayerAction
+fields:
+  authorId: String
+  category: NpatCategory
+  ### True to reject the answer, false to keep it.
+  reject: bool

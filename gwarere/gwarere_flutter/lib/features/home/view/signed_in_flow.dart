@@ -14,8 +14,10 @@ import '../../lobby/data/lobby_tour_store.dart';
 import '../../lobby/data/room_repository.dart';
 import '../../lobby/view/lobby_screen.dart';
 import '../../npat/view/npat_game_screen.dart';
+import '../../og/view/og_game_screen.dart';
 import '../../session/session_cubit.dart';
 import '../../session/view/name_screen.dart';
+import '../../games/game_catalog.dart';
 import 'home_screen.dart';
 import 'home_shell.dart';
 import 'join_room_screen.dart';
@@ -71,6 +73,11 @@ class _SignedInFlowState extends State<SignedInFlow> {
     _ => null,
   };
 
+  /// Whether the client can play this room's game: the catalog is the list
+  /// of games the app has screens for.
+  static bool _isKnownGame(String gameId) =>
+      gameCatalog.any((game) => game.id == gameId);
+
   @override
   void initState() {
     super.initState();
@@ -109,7 +116,7 @@ class _SignedInFlowState extends State<SignedInFlow> {
     final view = _viewIn(state);
     final inGame =
         view != null &&
-        view.gameId == HomeScreen.gameId &&
+        _isKnownGame(view.gameId) &&
         view.status != RoomStatus.lobby;
     if (inGame) {
       unawaited(GameAudio.instance.startGameMusic());
@@ -164,14 +171,22 @@ class _SignedInFlowState extends State<SignedInFlow> {
           if (_isInRoom(state)) {
             final view = _viewIn(state);
             if (view != null &&
-                view.gameId == HomeScreen.gameId &&
+                _isKnownGame(view.gameId) &&
                 view.status != RoomStatus.lobby) {
-              return NpatGameScreen(
-                key: ValueKey('npat-game-${view.roomId}'),
-                roomId: view.roomId,
-                currentUserId: widget.userId,
-                currentCharacter: widget.character,
-              );
+              return switch (view.gameId) {
+                'og' => OgGameScreen(
+                  key: ValueKey('og-game-${view.roomId}'),
+                  roomId: view.roomId,
+                  currentUserId: widget.userId,
+                  currentCharacter: widget.character,
+                ),
+                _ => NpatGameScreen(
+                  key: ValueKey('npat-game-${view.roomId}'),
+                  roomId: view.roomId,
+                  currentUserId: widget.userId,
+                  currentCharacter: widget.character,
+                ),
+              };
             }
             return LobbyScreen(
               currentUserId: widget.userId,

@@ -130,7 +130,7 @@ void main() {
 
     expect(find.text('Gwaréré'), findsOneWidget);
     expect(find.text('Playing as Ada'), findsOneWidget);
-    expect(find.text('Name Place Animal Thing'), findsOneWidget);
+    expect(find.text('Change name'), findsOneWidget);
     expect(find.text('Create room'), findsOneWidget);
     expect(find.text('Join room'), findsOneWidget);
     expect(find.byType(GameCharacter), findsWidgets);

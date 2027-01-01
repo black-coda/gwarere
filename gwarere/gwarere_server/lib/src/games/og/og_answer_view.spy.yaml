@@ -1,0 +1,16 @@
+### One answer on the grading or results board, as any player sees it:
+### grading is live for the whole room so everyone can argue as the
+### master decides.
+class: OgAnswerView
+fields:
+  ### User id of the player who wrote it.
+  authorId: String
+  category: NpatCategory
+  ### The cleaned answer as typed; empty when left blank.
+  text: String
+  ### What the master has decided so far; `ungraded` until they grade it.
+  grade: OgGrade
+  ### Where it stands once the round is scored.
+  status: NpatAnswerStatus
+  ### Points it earned; null until the round is scored.
+  points: int?

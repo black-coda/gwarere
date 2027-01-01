@@ -43,6 +43,12 @@ abstract interface class GameEngine<S extends Object> {
   /// Fewest players needed to start.
   int get minPlayers;
 
+  /// Whether every move restarts the phase deadline, so [phaseDuration]
+  /// reads as an inactivity grace instead of a countdown a busy player
+  /// could run out of. When false, the deadline is set when the phase
+  /// begins and moves only when the phase changes.
+  bool get restartsDeadlineOnAction;
+
   S start(GameContext context);
 
   /// Starts the next round after a finished one, keeping what the game needs
@@ -54,6 +60,12 @@ abstract interface class GameEngine<S extends Object> {
 
   /// Closes whatever phase the timer ran out on.
   S onTimeout(S state);
+
+  /// Adjusts the state when [playerId] leaves the room mid-game so a role
+  /// they held — the round's master, for example — passes to someone else
+  /// instead of leaving the round stuck. Returns [state] unchanged when
+  /// there is nothing to hand over.
+  S onPlayerLeft(S state, String playerId);
 
   /// The part of [state] [playerId] may see. Never leaks another player's
   /// secrets.

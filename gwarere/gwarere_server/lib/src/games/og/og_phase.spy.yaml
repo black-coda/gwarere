@@ -1,0 +1,10 @@
+### The four beats of one I call on (O.G) round: the master picks the
+### letter, everyone writes, the master grades in the open, then the round
+### is scored.
+enum: OgPhase
+serialized: byName
+values:
+  - picking
+  - answering
+  - grading
+  - results

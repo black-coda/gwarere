@@ -455,6 +455,71 @@ RoomView npatRoomView({
   );
 }
 
+OgAnswerView ogAnswer({
+  required String authorId,
+  required NpatCategory category,
+  required String text,
+  OgGrade grade = OgGrade.ungraded,
+  NpatAnswerStatus status = NpatAnswerStatus.pending,
+  int? points,
+}) => OgAnswerView(
+  authorId: authorId,
+  category: category,
+  text: text,
+  grade: grade,
+  status: status,
+  points: points,
+);
+
+OgView ogView({
+  int roundNumber = 1,
+  int totalRounds = 26,
+  String? letter = 'A',
+  OgPhase phase = OgPhase.answering,
+  String masterId = 'user-1',
+  List<String> usedLetters = const [],
+  List<OgAnswerView> answers = const [],
+  List<String> donePlayerIds = const [],
+  NpatAnswers? ownAnswers,
+  Map<String, int> roundPoints = const {},
+}) => OgView(
+  roundNumber: roundNumber,
+  totalRounds: totalRounds,
+  letter: letter,
+  phase: phase,
+  masterId: masterId,
+  usedLetters: usedLetters,
+  answers: answers,
+  donePlayerIds: donePlayerIds,
+  ownAnswers: ownAnswers,
+  roundPoints: roundPoints,
+);
+
+RoomView ogRoomView({
+  int roomId = 7,
+  String code = 'ABCD',
+  RoomStatus status = RoomStatus.playing,
+  String hostId = 'user-1',
+  String gameId = 'og',
+  int duplicatePoints = 5,
+  required List<PlayerView> players,
+  required OgView view,
+  int version = 0,
+}) => RoomView(
+  roomId: roomId,
+  code: code,
+  status: status,
+  hostId: hostId,
+  gameId: gameId,
+  duplicatePoints: duplicatePoints,
+  players: players,
+  phase: view.phase.name,
+  roundNumber: view.roundNumber,
+  secondsLeft: null,
+  gameView: view,
+  version: version,
+);
+
 /// Records audio calls instead of touching platform channels.
 class FakeGameAudioBackend implements GameAudioBackend {
   final List<String> calls = [];

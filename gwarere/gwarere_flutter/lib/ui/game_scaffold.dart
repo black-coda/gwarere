@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme.dart';
-import '../../../ui/banner.dart';
-import '../../../ui/soft_icon_button.dart';
+import '../core/theme.dart';
+import 'banner.dart';
+import 'soft_icon_button.dart';
 
-/// The frame around every NPAT game screen: room code and round up top, a
-/// mute switch, leave, and the banners for reconnecting and failed actions.
-class NpatGameScaffold extends StatelessWidget {
-  const NpatGameScaffold({
+/// The frame around every game screen: room code and round up top, a mute
+/// switch, leave, and the banners for reconnecting and failed actions.
+class GameScaffold extends StatelessWidget {
+  const GameScaffold({
     super.key,
     required this.roomCode,
     required this.roundLabel,

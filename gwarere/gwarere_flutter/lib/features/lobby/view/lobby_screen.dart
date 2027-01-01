@@ -12,6 +12,7 @@ import '../../../ui/pill_button.dart';
 import '../../../ui/player_stage.dart';
 import '../../../ui/room_code.dart';
 import '../../../ui/soft_icon_button.dart';
+import '../../games/game_catalog.dart';
 import '../bloc/room_bloc.dart';
 import '../data/lobby_tour_store.dart';
 
@@ -355,8 +356,14 @@ class _LobbyView extends StatelessWidget {
   final GlobalKey settingsKey;
   final GlobalKey leaveKey;
 
+  /// The room's game as the catalog names it, falling back to the raw id
+  /// for anything the client does not know yet.
   static String _gameName(String gameId) =>
-      gameId == 'npat' ? 'Name Place Animal Thing' : gameId;
+      gameCatalog
+          .where((game) => game.id == gameId)
+          .map((game) => game.name)
+          .firstOrNull ??
+      gameId;
 
   @override
   Widget build(BuildContext context) {

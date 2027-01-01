@@ -72,9 +72,13 @@ Future<void> _openGames(WidgetTester tester) async {
   await settle(tester);
 }
 
+/// The NPAT card: the catalog lists more than one game, so the tests pick
+/// the card by name instead of by position.
 Finder _card() => find.descendant(
   of: find.byType(GamesScreen),
-  matching: find.byType(GameCard),
+  matching: find.byWidgetPredicate(
+    (widget) => widget is GameCard && widget.name == 'I Call On (Auto Mode)',
+  ),
 );
 
 Finder _inDetail(Finder finder) => find.descendant(
@@ -106,7 +110,7 @@ void main() {
 
     expect(find.byType(GameDetailScreen), findsOneWidget);
     expect(
-      _inDetail(find.text('Name Place Animal Thing')),
+      _inDetail(find.text('I Call On (Auto Mode)')),
       findsOneWidget,
     );
     expect(
@@ -140,7 +144,9 @@ void main() {
     await settle(tester);
     expect(find.byType(GameDetailScreen), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Back to games'));
+    // No back button in the bar: leaving is the system back gesture, which
+    // the screen's PopScope routes to its own pop.
+    await tester.binding.handlePopRoute();
     await settle(tester);
 
     expect(find.byType(GameDetailScreen), findsNothing);

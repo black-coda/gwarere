@@ -94,6 +94,10 @@ void main() {
       expect(engine.phaseDuration(state), NpatRules.answeringTime);
       expect(engine.roundPoints(state), isEmpty);
       expect(engine.isGameOver(state), isFalse);
+      // Fixed countdown, not inactivity: players submitting never push it.
+      expect(engine.restartsDeadlineOnAction, isFalse);
+      // A player leaving changes nothing for this game.
+      expect(engine.onPlayerLeft(state, 'ada'), same(state));
 
       final view = engine.viewFor(state, 'ada');
       expect(view.letter, state.letter);

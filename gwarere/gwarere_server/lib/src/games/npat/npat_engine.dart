@@ -28,6 +28,16 @@ class NpatEngine implements GameEngine<NpatState> {
   @override
   int get minPlayers => NpatRules.minPlayers;
 
+  // The server's countdown is fixed time, not inactivity: players may
+  // keep submitting until it runs out without ever pushing it back.
+  @override
+  bool get restartsDeadlineOnAction => false;
+
+  // A player leaving changes nothing for Name Place Animal Thing: their
+  // answers stay on the board and the vote simply loses a voter.
+  @override
+  NpatState onPlayerLeft(NpatState state, String playerId) => state;
+
   @override
   NpatState start(GameContext context) {
     _requireEnoughPlayers(context.playerIds.length);
@@ -81,6 +91,9 @@ class NpatEngine implements GameEngine<NpatState> {
       SubmitAnswers() => _submit(state, playerId, action),
       VoteAnswer() => _vote(state, playerId, action),
       FinishReview() => _finishReview(state, playerId),
+      _ => throw const GameRuleException(
+        'That move does not belong to this game.',
+      ),
     };
   }
 

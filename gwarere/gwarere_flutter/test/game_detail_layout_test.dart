@@ -72,7 +72,11 @@ Future<void> _openDetail(
   await tester.tap(
     find.descendant(
       of: find.byType(GamesScreen),
-      matching: find.byType(GameCard),
+      // The catalog lists more than one game; these tests are about NPAT.
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is GameCard && widget.name == 'I Call On (Auto Mode)',
+      ),
     ),
   );
   await settle(tester);
@@ -110,7 +114,7 @@ Future<void> _holdsUp(
   expect(tester.takeException(), isNull);
 
   // The small title waits in the bar while the header's own title shows.
-  final barTitle = find.text('Name Place Animal Thing');
+  final barTitle = find.text('I Call On (Auto Mode)');
   double titleOpacity() =>
       // Closest ancestor first, so this is the fade we built around it.
       (find
@@ -158,7 +162,7 @@ void main() {
     await _openDetail(tester, size: const Size(430, 932));
 
     // Two lines of the headline's34px line height, not a ragged three.
-    final title = _inDetail(find.text('Name Place\nAnimal Thing'));
+    final title = _inDetail(find.text('I Call On\n(Auto Mode)'));
     expect(tester.getSize(title).height, moreOrLessEquals(68, epsilon: 1));
     expect(tester.takeException(), isNull);
   });

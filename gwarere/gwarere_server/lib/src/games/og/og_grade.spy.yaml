@@ -1,0 +1,9 @@
+### Where the master has left one answer while grading. `kept` and
+### `rejected` are the master's decisions; `ungraded` means they have not
+### decided yet.
+enum: OgGrade
+serialized: byName
+values:
+  - ungraded
+  - kept
+  - rejected

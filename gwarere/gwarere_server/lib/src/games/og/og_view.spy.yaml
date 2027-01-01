@@ -1,0 +1,25 @@
+### One player's view of an I call on (O.G) round. The letter is the
+### master's pick, not a draw, and the grading board is live for everyone
+### so the room can argue as the master decides.
+class: OgView
+extends: GameView
+fields:
+  roundNumber: int
+  totalRounds: int
+  ### The letter every answer this round must start with; null while the
+  ### master is still picking.
+  letter: String?
+  phase: OgPhase
+  ### Who picks the letter and grades this round.
+  masterId: String
+  ### Letters this game has used, so the picker can grey them out.
+  usedLetters: List<String>
+  ### Every answer on the board while grading and results; empty before.
+  answers: List<OgAnswerView>
+  ### Players who locked their answers in. Everyone else's draft locks in
+  ### the moment the master submits.
+  donePlayerIds: List<String>
+  ### The reader's submitted answers while answering, if any.
+  ownAnswers: NpatAnswers?
+  ### Points each player earned this round; empty until results.
+  roundPoints: Map<String, int>

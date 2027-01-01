@@ -2,7 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gwarere/core/theme.dart';
 import 'package:gwarere/core/wobbo_localizations.dart';
-import 'package:gwarere/features/home/view/join_stack.dart';
 import 'package:gwarere/features/lobby/data/room_repository.dart';
 import 'package:gwarere/features/session/session_cubit.dart';
 import 'package:gwarere/features/session/view/session_gate.dart';
@@ -69,38 +68,17 @@ Future<void> _pumpHome(WidgetTester tester) async {
 void main() {
   setUpAll(loadGameCharacters);
 
-  testWidgets('Home fills the empty space with a deck, a sky and a bubble', (
+  testWidgets('Home fills the empty space with a sky and a bubble', (
     tester,
   ) async {
     await _pumpHome(tester);
 
     expect(find.byType(FloatingBits), findsOneWidget);
-    expect(find.byType(JoinStack), findsOneWidget);
     expect(find.byType(TeaseBubble), findsOneWidget);
-    expect(find.text('Name Place Animal Thing'), findsOneWidget);
+    expect(find.text('Gwaréré'), findsOneWidget);
+    expect(find.text('Create room'), findsOneWidget);
+    expect(find.text('Join room'), findsOneWidget);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('tapping the front card turns it over to the rule', (
-    tester,
-  ) async {
-    await _pumpHome(tester);
-    final semantics = tester.ensureSemantics();
-
-    final card = find.bySemanticsLabel(
-      'Name Place Animal Thing, 2 or more players',
-    );
-    expect(card, findsOneWidget);
-
-    await tester.tap(card);
-    await settle(tester);
-
-    expect(
-      find.bySemanticsLabel('Rule for Name Place Animal Thing'),
-      findsOneWidget,
-    );
-    expect(tester.takeException(), isNull);
-    semantics.dispose();
   });
 
   testWidgets('the character says something after a while', (tester) async {

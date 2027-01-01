@@ -1,0 +1,6 @@
+### Choose the letter for this round. Only the round's master may pick,
+### and only from the letters the game has not used yet.
+class: PickLetter
+extends: PlayerAction
+fields:
+  letter: String

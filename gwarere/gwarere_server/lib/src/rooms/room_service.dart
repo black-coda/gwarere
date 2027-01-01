@@ -174,7 +174,7 @@ class RoomService {
           );
         } else {
           /// if the room is not in lobby stage, throw [RoomErrorCode.alreadyStarted]
-          /// 
+          ///
           if (room.status != RoomStatus.lobby) {
             throw RoomException(
               code: RoomErrorCode.alreadyStarted,
@@ -246,6 +246,7 @@ class RoomService {
     required String userId,
     required int roomId,
   }) async {
+    final now = _clock();
     final outcome = await session.db.transaction((transaction) async {
       final room = await Room.db.findById(
         session,
@@ -303,7 +304,37 @@ class RoomService {
           noReturn: true,
         );
         await Room.db.deleteRow(session, room, transaction: transaction);
-        return (version: room.version, deleted: true);
+        return (version: room.version, deleted: true, handover: null);
+      }
+
+      // Hand any role the leaver held in the running game over to someone
+      // else, so a departing master cannot leave the round stuck.
+      ({int roundNumber, String phase, DateTime? deadline})? handover;
+      if (room.status == RoomStatus.playing) {
+        final engine = _games.byId(room.gameId);
+        final round = await _latestRound(
+          session,
+          roomId,
+          transaction: transaction,
+        );
+        if (engine != null && round != null) {
+          final state = _decode(engine, round);
+          final newState = engine.onPlayerLeft(state, userId);
+          final newStateJson = _encode(engine, newState);
+          if (newStateJson != round.stateJson) {
+            final deadline = _deadlineFor(engine, newState, now);
+            await Round.db.updateRow(
+              session,
+              round.copyWith(stateJson: newStateJson, deadline: deadline),
+              transaction: transaction,
+            );
+            handover = (
+              roundNumber: engine.roundNumberOf(newState),
+              phase: engine.phaseOf(newState),
+              deadline: deadline,
+            );
+          }
+        }
       }
 
       final updatedRoom = await Room.db.updateRow(
@@ -311,12 +342,29 @@ class RoomService {
         room.copyWith(version: room.version + 1),
         transaction: transaction,
       );
-      return (version: updatedRoom.version, deleted: false);
+      return (
+        version: updatedRoom.version,
+        deleted: false,
+        handover: handover,
+      );
     });
 
     await _announce(session, roomId, outcome.version);
     if (outcome.deleted) {
       await _cancelDeadline(session, roomId);
+      return;
+    }
+    final handover = outcome.handover;
+    if (handover != null) {
+      // The role handover may have reset the grace: line the timer up
+      // with the deadline the new holder now has.
+      await _scheduleDeadline(
+        session,
+        roomId,
+        handover.roundNumber,
+        handover.phase,
+        handover.deadline,
+      );
     }
   }
 
@@ -412,7 +460,7 @@ class RoomService {
   }) async {
     final now = _clock();
     final outcome = await session.db.transaction((transaction) async {
-      // two users can't simultaneously update the db => for go case we might implement this using Redis   
+      // two users can't simultaneously update the db => for go case we might implement this using Redis
       final room = await _lockedRoom(session, roomId, transaction);
       await _memberIn(session, roomId, userId, transaction);
       if (room.status == RoomStatus.lobby) {
@@ -458,7 +506,11 @@ class RoomService {
 
       final newPhase = engine.phaseOf(newState);
       final phaseChanged = newPhase != oldPhase;
-      final newDeadline = phaseChanged
+      // An engine may read its deadline as an inactivity grace: any move
+      // then restarts it, so a player working through the phase is never
+      // timed out while an absent one still is.
+      final deadlineChanged = phaseChanged || engine.restartsDeadlineOnAction;
+      final newDeadline = deadlineChanged
           ? _deadlineFor(engine, newState, now)
           : round.deadline;
       await Round.db.updateRow(
@@ -492,12 +544,13 @@ class RoomService {
         phase: newPhase,
         deadline: newDeadline,
         phaseChanged: phaseChanged,
+        deadlineChanged: deadlineChanged,
       );
     });
 
     if (outcome == null) return;
     await _announce(session, roomId, outcome.version);
-    if (outcome.phaseChanged) {
+    if (outcome.deadlineChanged) {
       await _scheduleDeadline(
         session,
         roomId,

@@ -1,7 +1,4 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:gwarere/ui/soft_icon_button.dart' show SoftIconButton;
-// import 'package:gwarere/ui/soft_icon_button.dart' show SoftIconButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:wobbo/wobbo.dart';
 
@@ -93,7 +90,6 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     final ink = scheme.onSurface;
     final page = theme.scaffoldBackgroundColor;
     final state = context.watch<RoomBloc>().state;
-    final submitting = state is RoomSubmitting;
     final failure = state is RoomActionFailed ? state.message : null;
 
     return BlocListener<RoomBloc, RoomState>(

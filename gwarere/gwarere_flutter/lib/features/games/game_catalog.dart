@@ -1,4 +1,8 @@
 /// A game the app can offer, as the Games screen lists it.
+library;
+
+import '../og/og_text.dart';
+
 class GameEntry {
   const GameEntry({
     required this.id,
@@ -70,7 +74,7 @@ class GameEntry {
 const gameCatalog = [
   GameEntry(
     id: 'npat',
-    name: 'I Call On',
+    name: 'I Call On (Auto Mode)',
     minPlayers: npatMinPlayers,
     rounds: npatRounds,
     timePerRound: npatAnswerTime,
@@ -97,6 +101,41 @@ const gameCatalog = [
     scoringNote: 'A tied vote leaves the answer in.',
     sticker: 'pencil',
     duplicatePoints: npatDuplicatePoints,
+  ),
+  GameEntry(
+    id: 'og',
+    name: 'I Call On (O.G)',
+    minPlayers: ogMinPlayers,
+    rounds: ogRounds,
+    rule: 'The master picks the letter and grades every answer.',
+    about:
+        'One player masters the round: they pick the letter, everyone '
+        'writes, and they grade every card in the open.',
+    howToPlay: [
+      'One player is the master of the round, and they pick a letter the '
+          'game has not used yet.',
+      'Everyone writes a Name, a Place, an Animal and a Thing that start '
+          'with that letter.',
+      'When the master sends their answers, every draft still on the table '
+          'locks in.',
+      'The master keeps or rejects each card in the open, then scores the '
+          'round.',
+      'The master moves to the next player each round; after $ogRounds '
+          'letters, the highest score wins.',
+    ],
+    scoring: [
+      (what: 'An answer nobody else wrote', points: '$ogUniquePoints'),
+      (
+        what: 'An answer someone else also wrote',
+        points: '$ogDuplicatePoints',
+      ),
+      (what: 'Left blank, or rejected by the master', points: '0'),
+    ],
+    scoringNote:
+        'The master grades their own card too, and only the master '
+        'can reject.',
+    sticker: 'quiz',
+    duplicatePoints: ogDuplicatePoints,
   ),
 ];
 
