@@ -56,7 +56,10 @@ class OgWinnersView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Game over · ${view.totalRounds} letters',
+                // A game called early says how far it got instead.
+                view.roundNumber >= view.totalRounds
+                    ? 'Game over · ${view.totalRounds} letters'
+                    : 'Game over · after ${view.roundNumber} letters',
                 textAlign: TextAlign.center,
                 style: GText.label.copyWith(
                   color: ink.withValues(alpha: 0.6),

@@ -5,13 +5,14 @@ import '../game_engine.dart';
 import 'og_rules.dart';
 import 'og_state.dart';
 
-/// I call on (O.G): the variant of Auto Mode where one player is the
-/// master of the round. The master picks the letter from the ones the
+/// I call on (O.G): the variant of Auto Mode where every round has its own
+/// master. For that round the master picks the letter from the ones the
 /// game has not used, everyone writes, and the master's own submit is the
 /// clock — it locks in every draft still on the table. Then the master
 /// grades every card in the open, their own included, and the room watches
-/// the decisions land so they can argue. The master role moves to the next
-/// player each round, one letter per round, until the alphabet is spent.
+/// the decisions land so they can argue. The role then passes to the next
+/// player: round 1 is mastered by the first player in join order, round 2
+/// by the second, one letter per round, until the alphabet is spent.
 ///
 /// Scoring per answer: blank or rejected 0, unique 10, shared
 /// `duplicatePoints` (5, 0 or -5). An ungraded answer is kept — but the

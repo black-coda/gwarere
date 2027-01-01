@@ -1,10 +1,10 @@
 /// Limits and scoring shared by the I call on (O.G) rules.
 ///
-/// O.G is the variant of Auto Mode where a player is the master of the
-/// round: they pick the letter instead of the server drawing one, they
-/// grade every answer instead of the group voting, and the master's
-/// submit is the clock. The role moves to the next player each round
-/// until the alphabet runs out.
+/// O.G is the variant of Auto Mode where each round one player is the
+/// master of that round: they pick the letter instead of the server
+/// drawing one, they grade every answer instead of the group voting, and
+/// the master's submit is the clock. The role is never held for long — it
+/// moves to the next player each round until the alphabet runs out.
 abstract final class OgRules {
   static const String gameId = 'og';
 

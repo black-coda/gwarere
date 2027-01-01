@@ -187,7 +187,8 @@ class _OgAnswersViewState extends State<OgAnswersView> {
                   const SizedBox(height: GSpace.sm),
                   Text(
                     '$sent of ${widget.players.length} sent · you can change '
-                    'an answer until the master sends theirs.',
+                    'an answer until the master sends theirs — after that '
+                    'your draft goes up as typed.',
                     textAlign: TextAlign.center,
                     style: GText.label.copyWith(
                       color: ink.withValues(alpha: 0.6),

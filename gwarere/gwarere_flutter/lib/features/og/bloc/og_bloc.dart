@@ -177,45 +177,69 @@ class OgBloc extends Cubit<OgState> {
   }
 
   /// Sends the four answers. Until the master sends their own, everyone may
-  /// replace a draft already on the table.
-  Future<bool> submit({required OgView view}) async {
+  /// replace a draft already on the table. With [silent] — the master
+  /// locked the round before this player pressed send — the draft goes up
+  /// as typed: validation errors stay quiet, a field that never validated
+  /// goes out blank, and a late rejection is ignored, because the answers
+  /// screen is already gone by then.
+  Future<bool> submit({required OgView view, bool silent = false}) async {
     if (state.submitted) return true;
     if (state.sending) return false;
 
     final letter = (view.letter ?? '').toUpperCase();
     String clean(String raw) => cleanNpatAnswer(raw);
+    bool isValid(String value) {
+      if (value.isEmpty) return true;
+      if (value.runes.length > npatMaxAnswerLength) return false;
+      final first = String.fromCharCode(value.runes.first).toUpperCase();
+      return first == letter;
+    }
 
     var name = clean(state.name);
     var place = clean(state.place);
     var animal = clean(state.animal);
     var thing = clean(state.thing);
 
-    final errors = <NpatCategory, String>{};
-    void check(NpatCategory category, String value) {
-      if (value.isEmpty) return;
-      if (value.runes.length > npatMaxAnswerLength) {
-        errors[category] =
-            'Keep it to $npatMaxAnswerLength characters or fewer.';
-        return;
+    if (silent) {
+      if (name.isEmpty && place.isEmpty && animal.isEmpty && thing.isEmpty) {
+        // Nothing was typed: an untouched round stays untouched, rather
+        // than the player showing up on the board with four blanks.
+        return false;
       }
-      final first = String.fromCharCode(value.runes.first).toUpperCase();
-      if (first != letter) {
-        errors[category] = 'Must start with $letter.';
+      // The round is closed: send what stands and drop what never
+      // validated, so one typo does not cost the player the rest.
+      if (!isValid(name)) name = '';
+      if (!isValid(place)) place = '';
+      if (!isValid(animal)) animal = '';
+      if (!isValid(thing)) thing = '';
+    } else {
+      final errors = <NpatCategory, String>{};
+      void check(NpatCategory category, String value) {
+        if (value.isEmpty) return;
+        if (value.runes.length > npatMaxAnswerLength) {
+          errors[category] =
+              'Keep it to $npatMaxAnswerLength characters or fewer.';
+          return;
+        }
+        final first = String.fromCharCode(value.runes.first).toUpperCase();
+        if (first != letter) {
+          errors[category] = 'Must start with $letter.';
+        }
       }
-    }
 
-    check(NpatCategory.nameEntry, name);
-    check(NpatCategory.place, place);
-    check(NpatCategory.animal, animal);
-    check(NpatCategory.thing, thing);
-    if (errors.isNotEmpty) {
-      emit(
-        state.copyWith(
-          fieldErrors: Map<NpatCategory, String>.unmodifiable(errors),
-          actionError: null,
-        ),
-      );
-      return false;
+      check(NpatCategory.nameEntry, name);
+      check(NpatCategory.place, place);
+      check(NpatCategory.animal, animal);
+      check(NpatCategory.thing, thing);
+      if (errors.isNotEmpty) {
+        emit(
+          state.copyWith(
+            fieldErrors: Map<NpatCategory, String>.unmodifiable(errors),
+            actionError: null,
+          ),
+        );
+        return false;
+      }
     }
 
     final round = state.roundNumber;
@@ -234,7 +258,12 @@ class OgBloc extends Cubit<OgState> {
       return true;
     } on RoomFailure catch (failure) {
       if (state.roundNumber == round) {
-        emit(state.copyWith(sending: false, actionError: failure.message));
+        emit(
+          state.copyWith(
+            sending: false,
+            actionError: silent ? null : failure.message,
+          ),
+        );
       }
       return false;
     } catch (_) {
@@ -242,7 +271,7 @@ class OgBloc extends Cubit<OgState> {
         emit(
           state.copyWith(
             sending: false,
-            actionError: RoomMessages.actionFailed,
+            actionError: silent ? null : RoomMessages.actionFailed,
           ),
         );
       }
@@ -329,6 +358,29 @@ class OgBloc extends Cubit<OgState> {
         state.copyWith(
           sending: false,
           actionError: RoomMessages.nextRoundFailed,
+        ),
+      );
+      return false;
+    }
+  }
+
+  /// The host ends the game from the results screen instead of playing on:
+  /// the scores so far become the final table.
+  Future<bool> endGame() async {
+    if (state.sending) return false;
+    emit(state.copyWith(sending: true, actionError: null));
+    try {
+      await repository.endGame(roomId);
+      emit(state.copyWith(sending: false));
+      return true;
+    } on RoomFailure catch (failure) {
+      emit(state.copyWith(sending: false, actionError: failure.message));
+      return false;
+    } catch (_) {
+      emit(
+        state.copyWith(
+          sending: false,
+          actionError: RoomMessages.endGameFailed,
         ),
       );
       return false;

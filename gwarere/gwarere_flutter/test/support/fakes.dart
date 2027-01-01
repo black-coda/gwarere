@@ -210,12 +210,14 @@ class FakeRoomRepository implements RoomRepository {
     this.startGameError,
     this.actError,
     this.nextRoundError,
+    this.endGameError,
     this.createGate,
     this.joinGate,
     this.leaveGate,
     this.startGameGate,
     this.actGate,
     this.nextRoundGate,
+    this.endGameGate,
   }) : _watchStreams = [...watchStreams];
 
   CreatedRoom? createdRoom;
@@ -227,6 +229,7 @@ class FakeRoomRepository implements RoomRepository {
   Object? startGameError;
   Object? actError;
   Object? nextRoundError;
+  Object? endGameError;
 
   /// When set, the matching call waits for this future before answering.
   Completer<void>? createGate;
@@ -235,6 +238,7 @@ class FakeRoomRepository implements RoomRepository {
   Completer<void>? startGameGate;
   Completer<void>? actGate;
   Completer<void>? nextRoundGate;
+  Completer<void>? endGameGate;
 
   final List<CreateCall> createCalls = [];
   final List<JoinCall> joinCalls = [];
@@ -243,6 +247,7 @@ class FakeRoomRepository implements RoomRepository {
   final List<int> startGameCalls = [];
   final List<ActionCall> actionCalls = [];
   final List<int> nextRoundCalls = [];
+  final List<int> endGameCalls = [];
   int watchCount = 0;
 
   @override
@@ -322,6 +327,15 @@ class FakeRoomRepository implements RoomRepository {
     final gate = nextRoundGate;
     if (gate != null) await gate.future;
     final error = nextRoundError;
+    if (error != null) throw error;
+  }
+
+  @override
+  Future<void> endGame(int roomId) async {
+    endGameCalls.add(roomId);
+    final gate = endGameGate;
+    if (gate != null) await gate.future;
+    final error = endGameError;
     if (error != null) throw error;
   }
 }

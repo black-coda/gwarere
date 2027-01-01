@@ -10,3 +10,4 @@ room:
   - startGame:
   - act:
   - nextRound:
+  - endGame:

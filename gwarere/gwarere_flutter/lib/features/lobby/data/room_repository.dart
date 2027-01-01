@@ -28,6 +28,9 @@ abstract interface class RoomRepository {
 
   /// Host moves from results to the next round.
   Future<void> nextRound(int roomId);
+
+  /// Host ends the game early, with the scores so far.
+  Future<void> endGame(int roomId);
 }
 
 /// A room call that failed in a way the player should hear about.
@@ -66,6 +69,8 @@ abstract final class RoomMessages {
       'Could not send that move. Check your connection and try again.';
   static const String nextRoundFailed =
       'Could not start the next round. Check your connection and try again.';
+  static const String endGameFailed =
+      'Could not end the game. Check your connection and try again.';
   static const String unexpected = 'Something went wrong. Try again.';
 }
 
@@ -164,6 +169,17 @@ class ClientRoomRepository implements RoomRepository {
       throw RoomRejected(error.message, code: error.code);
     } catch (_) {
       throw const RoomUnavailable(RoomMessages.nextRoundFailed);
+    }
+  }
+
+  @override
+  Future<void> endGame(int roomId) async {
+    try {
+      await _client.room.endGame(roomId);
+    } on RoomException catch (error) {
+      throw RoomRejected(error.message, code: error.code);
+    } catch (_) {
+      throw const RoomUnavailable(RoomMessages.endGameFailed);
     }
   }
 }

@@ -339,4 +339,27 @@ class NpatBloc extends Cubit<NpatState> {
       return false;
     }
   }
+
+  /// The host ends the game from the results screen instead of playing on:
+  /// the scores so far become the final table.
+  Future<bool> endGame() async {
+    if (state.sending) return false;
+    emit(state.copyWith(sending: true, actionError: null));
+    try {
+      await repository.endGame(roomId);
+      emit(state.copyWith(sending: false));
+      return true;
+    } on RoomFailure catch (failure) {
+      emit(state.copyWith(sending: false, actionError: failure.message));
+      return false;
+    } catch (_) {
+      emit(
+        state.copyWith(
+          sending: false,
+          actionError: RoomMessages.endGameFailed,
+        ),
+      );
+      return false;
+    }
+  }
 }

@@ -107,12 +107,13 @@ const gameCatalog = [
     name: 'I Call On (O.G)',
     minPlayers: ogMinPlayers,
     rounds: ogRounds,
-    rule: 'The master picks the letter and grades every answer.',
+    rule: 'Each round a new master picks the letter and grades the answers.',
     about:
-        'One player masters the round: they pick the letter, everyone '
-        'writes, and they grade every card in the open.',
+        'One player masters each round: they pick the letter, everyone '
+        'writes, they grade every card in the open — and next round the '
+        'role moves on to someone else.',
     howToPlay: [
-      'One player is the master of the round, and they pick a letter the '
+      'Each round one player is the master, and they pick a letter the '
           'game has not used yet.',
       'Everyone writes a Name, a Place, an Animal and a Thing that start '
           'with that letter.',
@@ -120,8 +121,9 @@ const gameCatalog = [
           'locks in.',
       'The master keeps or rejects each card in the open, then scores the '
           'round.',
-      'The master moves to the next player each round; after $ogRounds '
-          'letters, the highest score wins.',
+      'The role then passes to the next player in the room, so everyone '
+          'takes a turn at the letter; after $ogRounds letters, the '
+          'highest score wins.',
     ],
     scoring: [
       (what: 'An answer nobody else wrote', points: '$ogUniquePoints'),

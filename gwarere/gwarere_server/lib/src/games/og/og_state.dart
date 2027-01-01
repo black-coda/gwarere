@@ -3,9 +3,9 @@ import '../../generated/protocol.dart';
 /// Everything one I call on (O.G) round keeps between moves.
 ///
 /// The state is stored in `Round.stateJson` through [toJson] and [fromJson],
-/// so the game needs no new table. The master of the round is [masterId]:
-/// they pick [letter], and once answers are in they grade every card
-/// themselves.
+/// so the game needs no new table. The master of the round is [masterId]
+/// — a different player each round — and they pick [letter], and once
+/// answers are in they grade every card themselves.
 class OgState {
   OgState({
     required this.roundNumber,
@@ -31,7 +31,8 @@ class OgState {
   final List<String> usedLetters;
   final OgPhase phase;
 
-  /// The player who picks the letter and grades this round.
+  /// The player who picks the letter and grades this round; the role
+  /// walks the join order and lands on someone else next round.
   final String masterId;
 
   /// Players taking part in this round, in join order.

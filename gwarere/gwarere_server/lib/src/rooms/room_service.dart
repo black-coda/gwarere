@@ -658,6 +658,67 @@ class RoomService {
     );
   }
 
+  /// The host ends the game early, from the results screen: the room closes
+  /// with the scores so far and the standings become the final table.
+  ///
+  /// Only between rounds — a round in flight still has to be played out.
+  Future<void> endGame(
+    Session session, {
+    required String userId,
+    required int roomId,
+  }) async {
+    final outcome = await session.db.transaction((transaction) async {
+      final room = await _lockedRoom(session, roomId, transaction);
+      await _memberIn(session, roomId, userId, transaction);
+      if (room.hostId != userId) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'Only the host can end the game.',
+        );
+      }
+      if (room.status == RoomStatus.lobby) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'The game has not started yet.',
+        );
+      }
+      if (room.status == RoomStatus.finished) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'The game is over.',
+        );
+      }
+
+      final engine = _engineFor(room.gameId);
+      final round = await _latestRound(
+        session,
+        roomId,
+        transaction: transaction,
+      );
+      if (round == null) {
+        throw RoomException(
+          code: RoomErrorCode.notAllowed,
+          message: 'The game has not started yet.',
+        );
+      }
+      if (engine.phaseOf(_decode(engine, round)) != 'results') {
+        throw RoomException(
+          code: RoomErrorCode.invalidInput,
+          message: 'Finish the round first.',
+        );
+      }
+
+      final updatedRoom = await Room.db.updateRow(
+        session,
+        room.copyWith(status: RoomStatus.finished, version: room.version + 1),
+        transaction: transaction,
+      );
+      return updatedRoom.version;
+    });
+
+    await _announce(session, roomId, outcome);
+  }
+
   /// Closes the phase a timer was set for, if the round is still in it.
   ///
   /// The round number and phase guard make an old or repeated deadline a

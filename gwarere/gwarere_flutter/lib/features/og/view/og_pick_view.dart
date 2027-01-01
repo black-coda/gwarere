@@ -87,7 +87,7 @@ class OgPickView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'You are the master',
+              'You are the master this round',
               textAlign: TextAlign.center,
               style: GText.headline.copyWith(color: ink),
             ),

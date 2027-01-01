@@ -259,6 +259,24 @@ class Endpoints extends _is.EndpointDispatch {
                     params['roomId'],
                   ),
         ),
+        'endGame': _is.MethodConnector(
+          name: 'endGame',
+          params: {
+            'roomId': _is.ParameterDescription(
+              name: 'roomId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['room'] as _idkvzxf4.RoomEndpoint).endGame(
+                session,
+                params['roomId'],
+              ),
+        ),
         'watchRoom': _is.MethodStreamConnector(
           name: 'watchRoom',
           params: {

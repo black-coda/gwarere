@@ -167,6 +167,12 @@ class EndpointRoom extends _isc.EndpointRef {
     'nextRound',
     {'roomId': roomId},
   );
+
+  _ida.Future<void> endGame(int roomId) => caller.callServerEndpoint<void>(
+    'room',
+    'endGame',
+    {'roomId': roomId},
+  );
 }
 
 class Modules {

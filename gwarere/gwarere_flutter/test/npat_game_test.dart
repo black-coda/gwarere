@@ -556,6 +556,12 @@ void main() {
 
     await _tap(tester, find.byKey(const ValueKey('next-round-button')));
     expect(game.rooms.nextRoundCalls, [7]);
+
+    // The host may also call it a day instead.
+    final end = find.byKey(const ValueKey('end-game-button'));
+    expect(end, findsOneWidget);
+    await _tap(tester, end);
+    expect(game.rooms.endGameCalls, [7]);
   });
 
   testWidgets('only the host can move from results to the next round', (
@@ -577,7 +583,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('next-round-button')), findsNothing);
+    expect(find.byKey(const ValueKey('end-game-button')), findsNothing);
     expect(game.rooms.nextRoundCalls, isEmpty);
+    expect(game.rooms.endGameCalls, isEmpty);
   });
 
   testWidgets('winners celebrate, open the recap and leave with a confirm', (

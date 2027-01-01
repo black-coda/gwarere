@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -16,7 +17,7 @@ import '../npat_text.dart';
 
 /// A finished round: score columns that grow as the points count up, the
 /// round's winner with crown/trophy/medal stickers, and the host's next-round
-/// action. Tapping a column opens that player's answers.
+/// and end-the-game actions. Tapping a column opens that player's answers.
 class NpatResultsView extends StatelessWidget {
   const NpatResultsView({
     super.key,
@@ -149,16 +150,37 @@ class NpatResultsView extends StatelessWidget {
                 BlocBuilder<NpatBloc, NpatState>(
                   builder: (context, state) {
                     final enabled = live && !state.sending;
-                    return GWorkButton(
-                      key: const ValueKey('next-round-button'),
-                      label: 'Next round',
-                      done: 'Starting',
-                      failed: 'Try again',
-                      working: 'starting the next round',
-                      sticker: currentCharacter,
-                      onTap: enabled
-                          ? () => context.read<NpatBloc>().nextRound()
-                          : null,
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        GWorkButton(
+                          key: const ValueKey('next-round-button'),
+                          label: 'Next round',
+                          done: 'Starting',
+                          failed: 'Try again',
+                          working: 'starting the next round',
+                          sticker: currentCharacter,
+                          onTap: enabled
+                              ? () => context.read<NpatBloc>().nextRound()
+                              : null,
+                        ),
+                        const SizedBox(height: GSpace.sm),
+                        // Tired of it? Call it here — the character is sad
+                        // to see the game go.
+                        GStickerButton(
+                          key: const ValueKey('end-game-button'),
+                          label: 'End the game',
+                          sticker: currentCharacter,
+                          mood: Mood.sad,
+                          height: 64,
+                          stickerSize: 56,
+                          onTap: enabled
+                              ? () => unawaited(
+                                  context.read<NpatBloc>().endGame(),
+                                )
+                              : null,
+                        ),
+                      ],
                     );
                   },
                 )

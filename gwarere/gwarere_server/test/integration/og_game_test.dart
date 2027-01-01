@@ -337,6 +337,175 @@ void main() {
       );
 
       test(
+        'then a draft that never went up still lands during grading',
+        () async {
+          final roomId = await createStartedRoom();
+          await rooms.act(
+            session,
+            userId: 'host-1',
+            roomId: roomId,
+            action: PickLetter(letter: 'C'),
+          );
+          // The master locks the round while the guest is still typing.
+          await rooms.act(
+            session,
+            userId: 'host-1',
+            roomId: roomId,
+            action: answersFor('host-1', 'C'),
+          );
+          var view = await gameView(roomId, 'guest-1');
+          expect(view.phase, OgPhase.grading);
+          expect(view.ownAnswers, isNull);
+          expect(
+            [
+              for (final answer in view.answers)
+                if (answer.authorId == 'guest-1') answer.text,
+            ],
+            ['', '', '', ''],
+          );
+
+          // The guest's typed draft goes up while the board is open...
+          await rooms.act(
+            session,
+            userId: 'guest-1',
+            roomId: roomId,
+            action: answersFor('guest-1', 'C'),
+          );
+          view = await gameView(roomId, 'host-1');
+          expect(view.phase, OgPhase.grading);
+          expect(view.donePlayerIds, containsAll(['host-1', 'guest-1']));
+          expect(
+            [
+              for (final answer in view.answers)
+                if (answer.authorId == 'guest-1' &&
+                    answer.category == NpatCategory.thing)
+                  answer.text,
+            ],
+            ['Cable'],
+          );
+
+          // ...while a player who already sent cannot change theirs.
+          await expectLater(
+            rooms.act(
+              session,
+              userId: 'host-1',
+              roomId: roomId,
+              action: answersFor('host-1', 'C'),
+            ),
+            throwsA(
+              roomError(
+                RoomErrorCode.invalidInput,
+                'Answers are closed for this round.',
+              ),
+            ),
+          );
+
+          // The late answers sit on the board and score like any other.
+          for (final author in ['host-1', 'guest-1']) {
+            for (final category in NpatCategory.values) {
+              await rooms.act(
+                session,
+                userId: 'host-1',
+                roomId: roomId,
+                action: GradeAnswer(
+                  authorId: author,
+                  category: category,
+                  reject: false,
+                ),
+              );
+            }
+          }
+          await rooms.act(
+            session,
+            userId: 'host-1',
+            roomId: roomId,
+            action: FinishGrading(),
+          );
+          expect(await scores(roomId), {'host-1': 40, 'guest-1': 40});
+        },
+      );
+
+      test(
+        'then only the host may end the game, and only between rounds',
+        () async {
+          final roomId = await lockIntoGrading('A');
+
+          // A round in flight still has to be played out, and nobody but
+          // the host gets a say in ending it.
+          await expectLater(
+            rooms.endGame(session, userId: 'host-1', roomId: roomId),
+            throwsA(
+              roomError(
+                RoomErrorCode.invalidInput,
+                'Finish the round first.',
+              ),
+            ),
+          );
+          await expectLater(
+            rooms.endGame(session, userId: 'guest-1', roomId: roomId),
+            throwsA(
+              roomError(
+                RoomErrorCode.notAllowed,
+                'Only the host can end the game.',
+              ),
+            ),
+          );
+
+          for (final author in ['host-1', 'guest-1']) {
+            for (final category in NpatCategory.values) {
+              await rooms.act(
+                session,
+                userId: 'host-1',
+                roomId: roomId,
+                action: GradeAnswer(
+                  authorId: author,
+                  category: category,
+                  reject: false,
+                ),
+              );
+            }
+          }
+          await rooms.act(
+            session,
+            userId: 'host-1',
+            roomId: roomId,
+            action: FinishGrading(),
+          );
+          expect(
+            (await gameView(roomId, 'guest-1')).phase,
+            OgPhase.results,
+          );
+
+          await expectLater(
+            rooms.endGame(session, userId: 'guest-1', roomId: roomId),
+            throwsA(
+              roomError(
+                RoomErrorCode.notAllowed,
+                'Only the host can end the game.',
+              ),
+            ),
+          );
+          await rooms.endGame(session, userId: 'host-1', roomId: roomId);
+
+          // The room closes with the scores so far, and stays closed.
+          expect((await roomRow(roomId)).status, RoomStatus.finished);
+          expect(await scores(roomId), {'host-1': 40, 'guest-1': 40});
+          await expectLater(
+            rooms.endGame(session, userId: 'host-1', roomId: roomId),
+            throwsA(
+              roomError(RoomErrorCode.notAllowed, 'The game is over.'),
+            ),
+          );
+          await expectLater(
+            rooms.nextRound(session, userId: 'host-1', roomId: roomId),
+            throwsA(
+              roomError(RoomErrorCode.notAllowed, 'The game is over.'),
+            ),
+          );
+        },
+      );
+
+      test(
         'then a leaving master passes the role to the next player',
         () async {
           final roomId = await lockIntoGrading('A');

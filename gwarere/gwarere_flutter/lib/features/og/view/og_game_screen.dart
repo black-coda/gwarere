@@ -110,6 +110,13 @@ class _OgGameScreenState extends State<OgGameScreen> {
       ownAnswers: og.ownAnswers,
     );
 
+    // The master locked the round: a draft nobody pressed send on would
+    // land as blank, so send it now — the server still takes answers while
+    // grading is open.
+    if (og.phase == OgPhase.grading) {
+      unawaited(_ogBloc.submit(view: og, silent: true));
+    }
+
     if (!initial && mounted) setState(() {});
   }
 

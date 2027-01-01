@@ -159,7 +159,7 @@ void main() {
 
     expect(find.text('ROOM ABCD'), findsOneWidget);
     expect(find.text('Round 1 of 26'), findsOneWidget);
-    expect(find.text('You are the master'), findsOneWidget);
+    expect(find.text('You are the master this round'), findsOneWidget);
     expect(find.text('24 letters left'), findsOneWidget);
     expect(find.byKey(const ValueKey('letter-C')), findsOneWidget);
 
@@ -211,7 +211,7 @@ void main() {
     expect(
       find.text(
         '1 of 2 sent · you can change an answer until the '
-        'master sends theirs.',
+        'master sends theirs — after that your draft goes up as typed.',
       ),
       findsOneWidget,
     );
@@ -239,6 +239,113 @@ void main() {
     expect(find.text('Answers sent'), findsOneWidget);
     expect(find.byType(TypingDots), findsOneWidget);
     expect(find.byKey(const ValueKey('waiting-user-1')), findsOneWidget);
+  });
+
+  testWidgets('a draft nobody sent goes up when the master locks the round', (
+    tester,
+  ) async {
+    final view = ogRoomView(
+      players: [me, guest],
+      view: ogView(letter: 'A', masterId: 'guest-1'),
+    );
+    final game = await _pumpGame(tester, initial: view);
+
+    await _type(tester, 'nameEntry', 'Ada Lovelace');
+    await _type(tester, 'place', '  Atlantis ');
+    await _type(tester, 'animal', 'Ant');
+    // The Thing is still being typed when the master sends theirs.
+    expect(game.rooms.actionCalls, isEmpty);
+
+    await _push(
+      tester,
+      game,
+      ogRoomView(
+        players: [me, guest],
+        view: ogView(
+          phase: OgPhase.grading,
+          letter: 'A',
+          masterId: 'guest-1',
+          answers: board(),
+          donePlayerIds: const ['guest-1'],
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(game.rooms.actionCalls, hasLength(1));
+    final sent = game.rooms.actionCalls.single.action as SubmitAnswers;
+    expect(sent.name, 'Ada Lovelace');
+    expect(sent.place, 'Atlantis');
+    expect(sent.animal, 'Ant');
+    expect(sent.thing, '');
+  });
+
+  testWidgets('a field that never validated goes out blank, the rest stands', (
+    tester,
+  ) async {
+    final view = ogRoomView(
+      players: [me, guest],
+      view: ogView(letter: 'A', masterId: 'guest-1'),
+    );
+    final game = await _pumpGame(tester, initial: view);
+
+    // 'Bob' does not start with A, so the server would refuse it.
+    await _type(tester, 'nameEntry', 'Bob');
+    await _type(tester, 'place', 'Atlantis');
+
+    await _push(
+      tester,
+      game,
+      ogRoomView(
+        players: [me, guest],
+        view: ogView(
+          phase: OgPhase.grading,
+          letter: 'A',
+          masterId: 'guest-1',
+          answers: board(),
+          donePlayerIds: const ['guest-1'],
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(game.rooms.actionCalls, hasLength(1));
+    final sent = game.rooms.actionCalls.single.action as SubmitAnswers;
+    expect(sent.name, '');
+    expect(sent.place, 'Atlantis');
+    expect(sent.animal, '');
+    expect(sent.thing, '');
+  });
+
+  testWidgets('an empty draft stays off the board when the round locks', (
+    tester,
+  ) async {
+    final view = ogRoomView(
+      players: [me, guest],
+      view: ogView(letter: 'A', masterId: 'guest-1'),
+    );
+    final game = await _pumpGame(tester, initial: view);
+
+    await _push(
+      tester,
+      game,
+      ogRoomView(
+        players: [me, guest],
+        view: ogView(
+          phase: OgPhase.grading,
+          letter: 'A',
+          masterId: 'guest-1',
+          answers: board(),
+          donePlayerIds: const ['guest-1'],
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(game.rooms.actionCalls, isEmpty);
   });
 
   testWidgets('the master grades every card and closes the board', (
@@ -361,6 +468,82 @@ void main() {
 
     await _tapWork(tester, find.byKey(const ValueKey('next-round-button')));
     expect(game.rooms.nextRoundCalls, [7]);
+  });
+
+  testWidgets('the host can call it early and the winners say how far it '
+      'got', (tester) async {
+    final players = [
+      player(
+        userId: 'user-1',
+        name: 'Ada',
+        character: 'ada',
+        score: 40,
+        isHost: true,
+      ),
+      player(userId: 'guest-1', name: 'Tobi', character: 'kofi', score: 30),
+    ];
+    final view = ogRoomView(
+      players: players,
+      view: ogView(
+        phase: OgPhase.results,
+        roundNumber: 3,
+        roundPoints: const {'user-1': 40, 'guest-1': 30},
+      ),
+    );
+    final game = await _pumpGame(tester, initial: view);
+
+    final end = find.byKey(const ValueKey('end-game-button'));
+    expect(end, findsOneWidget);
+    // The character on it is sad to see the game go.
+    expect(
+      find.descendant(of: end, matching: find.byType(Sticker)),
+      findsOneWidget,
+    );
+
+    await _tap(tester, end);
+    expect(game.rooms.endGameCalls, [7]);
+    expect(game.rooms.nextRoundCalls, isEmpty);
+
+    // The room closes and the table becomes final.
+    await _push(
+      tester,
+      game,
+      ogRoomView(
+        status: RoomStatus.finished,
+        players: players,
+        view: ogView(
+          phase: OgPhase.results,
+          roundNumber: 3,
+          roundPoints: const {'user-1': 40, 'guest-1': 30},
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('winners-view')), findsOneWidget);
+    expect(find.text('Game over · after 3 letters'), findsOneWidget);
+  });
+
+  testWidgets('a player who is not the host only waits for the next round', (
+    tester,
+  ) async {
+    final view = ogRoomView(
+      hostId: 'guest-1',
+      players: [me, guest],
+      view: ogView(
+        phase: OgPhase.results,
+        roundNumber: 3,
+        masterId: 'guest-1',
+        roundPoints: const {'user-1': 40, 'guest-1': 30},
+      ),
+    );
+    final game = await _pumpGame(tester, initial: view);
+
+    expect(find.byKey(const ValueKey('end-game-button')), findsNothing);
+    expect(find.byKey(const ValueKey('next-round-button')), findsNothing);
+    expect(
+      find.text('Waiting for Tobi to start the next round.'),
+      findsOneWidget,
+    );
+    expect(game.rooms.endGameCalls, isEmpty);
   });
 
   testWidgets('the last letter ends the game on the winners screen', (
