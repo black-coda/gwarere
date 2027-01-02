@@ -324,7 +324,11 @@ class _Header extends StatelessWidget {
               if (time != null)
                 _chip(context, Icons.timer_rounded, _timeLabel(time)),
               if (game.rounds != null)
-                _chip(context, Icons.repeat_rounded, '${game.rounds} rounds'),
+                _chip(
+                  context,
+                  Icons.repeat_rounded,
+                  '${game.rounds} ${game.roundsNoun}',
+                ),
             ],
           ),
         ],

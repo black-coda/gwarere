@@ -17,6 +17,7 @@ import '../../npat/view/npat_game_screen.dart';
 import '../../og/view/og_game_screen.dart';
 import '../../session/session_cubit.dart';
 import '../../session/view/name_screen.dart';
+import '../../xo/view/xo_game_screen.dart';
 import '../../games/game_catalog.dart';
 import 'home_screen.dart';
 import 'home_shell.dart';
@@ -176,6 +177,12 @@ class _SignedInFlowState extends State<SignedInFlow> {
               return switch (view.gameId) {
                 'og' => OgGameScreen(
                   key: ValueKey('og-game-${view.roomId}'),
+                  roomId: view.roomId,
+                  currentUserId: widget.userId,
+                  currentCharacter: widget.character,
+                ),
+                'xo' => XoGameScreen(
+                  key: ValueKey('xo-game-${view.roomId}'),
                   roomId: view.roomId,
                   currentUserId: widget.userId,
                   currentCharacter: widget.character,

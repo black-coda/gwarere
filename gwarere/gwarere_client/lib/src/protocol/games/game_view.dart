@@ -18,8 +18,10 @@ import 'npat/npat_answers.dart' as _iimw8cqz;
 import 'npat/npat_phase.dart' as _ito06c12;
 import 'og/og_answer_view.dart' as _ieglhz6m;
 import 'og/og_phase.dart' as _i5ygdajp;
+import 'xo/xo_phase.dart' as _i0wo963n;
 part 'npat/npat_view.dart';
 part 'og/og_view.dart';
+part 'xo/xo_view.dart';
 
 /// Base type for the part of a round one player may see. Each game defines
 /// its own concrete subclasses.

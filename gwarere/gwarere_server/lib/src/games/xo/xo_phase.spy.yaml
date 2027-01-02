@@ -1,0 +1,7 @@
+### The two beats of one X and O match: the players take turns on the
+### board, then the match is scored and the host moves the game on.
+enum: XoPhase
+serialized: byName
+values:
+  - playing
+  - results

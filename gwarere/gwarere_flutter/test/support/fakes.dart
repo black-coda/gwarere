@@ -534,6 +534,57 @@ RoomView ogRoomView({
   version: version,
 );
 
+XoView xoView({
+  int roundNumber = 1,
+  int totalRounds = 5,
+  XoPhase phase = XoPhase.playing,
+  List<int> board = const [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  String xId = 'user-1',
+  String? toMoveId = 'user-1',
+  String? winnerId,
+  Map<String, int> roundPoints = const {},
+}) => XoView(
+  roundNumber: roundNumber,
+  totalRounds: totalRounds,
+  phase: phase,
+  board: board,
+  xId: xId,
+  toMoveId: toMoveId,
+  winnerId: winnerId,
+  roundPoints: roundPoints,
+);
+
+RoomView xoRoomView({
+  int roomId = 7,
+  String code = 'ABCD',
+  RoomStatus status = RoomStatus.playing,
+  String hostId = 'user-1',
+  String gameId = 'xo',
+  int duplicatePoints = 5,
+  required List<PlayerView> players,
+  required XoView view,
+  int? secondsLeft,
+  int version = 0,
+}) => RoomView(
+  roomId: roomId,
+  code: code,
+  status: status,
+  hostId: hostId,
+  gameId: gameId,
+  duplicatePoints: duplicatePoints,
+  players: players,
+  phase: view.phase.name,
+  roundNumber: view.roundNumber,
+  secondsLeft:
+      secondsLeft ??
+      switch (view.phase) {
+        XoPhase.playing => 30,
+        XoPhase.results => null,
+      },
+  gameView: view,
+  version: version,
+);
+
 /// Records audio calls instead of touching platform channels.
 class FakeGameAudioBackend implements GameAudioBackend {
   final List<String> calls = [];

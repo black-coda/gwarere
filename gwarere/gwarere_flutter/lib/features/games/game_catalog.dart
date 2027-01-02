@@ -2,6 +2,7 @@
 library;
 
 import '../og/og_text.dart';
+import '../xo/xo_text.dart';
 
 class GameEntry {
   const GameEntry({
@@ -14,7 +15,9 @@ class GameEntry {
     required this.scoring,
     this.scoringNote,
     this.rounds,
+    this.roundsNoun = 'rounds',
     this.timePerRound,
+    this.maxPlayers,
     this.sticker = 'pencil',
     this.duplicatePoints = 5,
   });
@@ -27,11 +30,24 @@ class GameEntry {
   /// and the short chip under the title come from it.
   final int minPlayers;
 
-  /// '2 or more players' — what the cards say.
-  String get playersLabel => '$minPlayers or more players';
+  /// The most players the game takes, when the room size is fixed. Null
+  /// means the game grows with the room.
+  final int? maxPlayers;
+
+  /// '2 or more players' — what the cards say. A fixed-size game says
+  /// '2 players' instead.
+  String get playersLabel => maxPlayers == null
+      ? '$minPlayers or more players'
+      : maxPlayers == minPlayers
+      ? '$minPlayers players'
+      : '$minPlayers–$maxPlayers players';
 
   /// '2+ players' — the short chip on the game's own screen.
-  String get playersShortLabel => '$minPlayers+ players';
+  String get playersShortLabel => maxPlayers == null
+      ? '$minPlayers+ players'
+      : maxPlayers == minPlayers
+      ? '$minPlayers players'
+      : '$minPlayers–$maxPlayers players';
 
   /// How long one answering round lasts, when the game is timed. Null
   /// hides the time chip on the game's own screen.
@@ -40,6 +56,10 @@ class GameEntry {
   /// How many rounds make a full game, when the game counts rounds. Null
   /// hides the rounds chip.
   final int? rounds;
+
+  /// What the game calls one of [rounds]: 'rounds' for most games,
+  /// 'matches' for X and O.
+  final String roundsNoun;
 
   /// The one-line rule on the back of the card in the Home deck.
   final String rule;
@@ -138,6 +158,38 @@ const gameCatalog = [
         'can reject.',
     sticker: 'quiz',
     duplicatePoints: ogDuplicatePoints,
+  ),
+  GameEntry(
+    id: 'xo',
+    name: 'X and O',
+    minPlayers: xoMinPlayers,
+    maxPlayers: xoMaxPlayers,
+    rounds: xoRounds,
+    roundsNoun: 'matches',
+    timePerRound: xoMoveTime,
+    rule:
+        'Three in a row takes the match; the best of five takes the '
+        'game.',
+    about:
+        'Two players, one board: X and O take turns, three marks in a row '
+        'wins the match, and the game is the best of five.',
+    howToPlay: [
+      'X moves first, and from then on you take turns claiming an empty '
+          'square.',
+      'Three of your marks in a row — across, down or diagonal — wins '
+          'the match.',
+      'Each move has $xoMoveSeconds seconds; run out of time and you '
+          'forfeit the match.',
+      'A drawn match pays both players $xoDrawPoints points.',
+      'After $xoRounds matches the scores are added up, and the highest '
+          'score wins.',
+    ],
+    scoring: [
+      (what: 'Winning a match', points: '$xoWinPoints'),
+      (what: 'Drawing a match', points: '$xoDrawPoints'),
+      (what: 'Losing a match', points: '$xoLossPoints'),
+    ],
+    sticker: 'puzzle',
   ),
 ];
 

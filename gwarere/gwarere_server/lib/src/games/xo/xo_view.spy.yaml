@@ -1,0 +1,18 @@
+### One player's view of an X and O match: the board, whose turn it is
+### and what the match has scored so far.
+class: XoView
+extends: GameView
+fields:
+  roundNumber: int
+  totalRounds: int
+  phase: XoPhase
+  ### The nine squares in reading order: 0 empty, 1 X, 2 O.
+  board: List<int>
+  ### Who plays X this match — and so who moves first.
+  xId: String
+  ### The player to move while the match is on; null once it is decided.
+  toMoveId: String?
+  ### Who won the match; null while it is open, and for a drawn one.
+  winnerId: String?
+  ### Points each player earned this match; empty until results.
+  roundPoints: Map<String, int>

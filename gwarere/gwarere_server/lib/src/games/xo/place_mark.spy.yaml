@@ -1,0 +1,6 @@
+### Claim one square of the nine. Only the player to move may place a
+### mark, and only on a square nobody has taken yet.
+class: PlaceMark
+extends: PlayerAction
+fields:
+  cell: int

@@ -27,6 +27,7 @@ import 'games/og/og_answer_view.dart' as _isnp2p62;
 import 'games/og/og_grade.dart' as _isao772d;
 import 'games/og/og_phase.dart' as _i03kydhs;
 import 'games/player_action.dart' as _iicowcpr;
+import 'games/xo/xo_phase.dart' as _iwqzgobx;
 import 'rooms/created_room.dart' as _ivv9pe6y;
 import 'rooms/player.dart' as _i3og85at;
 import 'rooms/player_view.dart' as _itcqqvrb;
@@ -48,6 +49,7 @@ export 'games/og/og_answer_view.dart';
 export 'games/og/og_grade.dart';
 export 'games/og/og_phase.dart';
 export 'games/player_action.dart';
+export 'games/xo/xo_phase.dart';
 export 'rooms/created_room.dart';
 export 'rooms/player.dart';
 export 'rooms/player_view.dart';
@@ -75,6 +77,7 @@ class Protocol extends _is.DatabaseSerializationManager
         types: const [
           _is.getType<_ia5qc9mn.NpatView>,
           _is.getType<_ia5qc9mn.OgView>,
+          _is.getType<_ia5qc9mn.XoView>,
           _is.getType<_iicowcpr.FinishReview>,
           _is.getType<_in8jhgnd.NpatAnswerStatus>,
           _is.getType<_ilkwrw46.NpatAnswerView>,
@@ -89,6 +92,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_isao772d.OgGrade>,
           _is.getType<_i03kydhs.OgPhase>,
           _is.getType<_iicowcpr.PickLetter>,
+          _is.getType<_iicowcpr.PlaceMark>,
+          _is.getType<_iwqzgobx.XoPhase>,
           _is.getType<_ivv9pe6y.CreatedRoom>,
           _is.getType<_i3og85at.Player>,
           _is.getType<_itcqqvrb.PlayerView>,
@@ -102,6 +107,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ifxke7un.RoundDeadline>,
           _is.getType<_ia5qc9mn.NpatView?>,
           _is.getType<_ia5qc9mn.OgView?>,
+          _is.getType<_ia5qc9mn.XoView?>,
           _is.getType<_iicowcpr.FinishReview?>,
           _is.getType<_in8jhgnd.NpatAnswerStatus?>,
           _is.getType<_ilkwrw46.NpatAnswerView?>,
@@ -116,6 +122,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_isao772d.OgGrade?>,
           _is.getType<_i03kydhs.OgPhase?>,
           _is.getType<_iicowcpr.PickLetter?>,
+          _is.getType<_iicowcpr.PlaceMark?>,
+          _is.getType<_iwqzgobx.XoPhase?>,
           _is.getType<_ivv9pe6y.CreatedRoom?>,
           _is.getType<_i3og85at.Player?>,
           _is.getType<_itcqqvrb.PlayerView?>,
@@ -131,6 +139,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<String>>,
           _is.getType<Map<String, int>>,
           _is.getType<List<_isnp2p62.OgAnswerView>>,
+          _is.getType<List<int>>,
           _is.getType<List<_itcqqvrb.PlayerView>>,
         ],
         modules: const [
@@ -141,6 +150,7 @@ class Protocol extends _is.DatabaseSerializationManager
         classNames: const [
           'NpatView',
           'OgView',
+          'XoView',
           'FinishReview',
           'NpatAnswerStatus',
           'NpatAnswerView',
@@ -155,6 +165,8 @@ class Protocol extends _is.DatabaseSerializationManager
           'OgGrade',
           'OgPhase',
           'PickLetter',
+          'PlaceMark',
+          'XoPhase',
           'CreatedRoom',
           'Player',
           'PlayerView',
@@ -408,6 +420,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _ia5qc9mn.OgView) {
       return _ia5qc9mn.OgView.fromJson(data) as T;
     }
+    if (t == _ia5qc9mn.XoView) {
+      return _ia5qc9mn.XoView.fromJson(data) as T;
+    }
     if (t == _iicowcpr.FinishReview) {
       return _iicowcpr.FinishReview.fromJson(data) as T;
     }
@@ -450,6 +465,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iicowcpr.PickLetter) {
       return _iicowcpr.PickLetter.fromJson(data) as T;
     }
+    if (t == _iicowcpr.PlaceMark) {
+      return _iicowcpr.PlaceMark.fromJson(data) as T;
+    }
+    if (t == _iwqzgobx.XoPhase) {
+      return _iwqzgobx.XoPhase.fromJson(data) as T;
+    }
     if (t == _ivv9pe6y.CreatedRoom) {
       return _ivv9pe6y.CreatedRoom.fromJson(data) as T;
     }
@@ -488,6 +509,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_ia5qc9mn.OgView?>()) {
       return (data != null ? _ia5qc9mn.OgView.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_ia5qc9mn.XoView?>()) {
+      return (data != null ? _ia5qc9mn.XoView.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_iicowcpr.FinishReview?>()) {
       return (data != null ? _iicowcpr.FinishReview.fromJson(data) : null) as T;
@@ -534,6 +558,12 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_iicowcpr.PickLetter?>()) {
       return (data != null ? _iicowcpr.PickLetter.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_iicowcpr.PlaceMark?>()) {
+      return (data != null ? _iicowcpr.PlaceMark.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_iwqzgobx.XoPhase?>()) {
+      return (data != null ? _iwqzgobx.XoPhase.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_ivv9pe6y.CreatedRoom?>()) {
       return (data != null ? _ivv9pe6y.CreatedRoom.fromJson(data) : null) as T;
@@ -592,6 +622,9 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
+    if (t == List<int>) {
+      return (data as List).map((e) => deserialize<int>(e)).toList() as T;
+    }
     if (t == List<_itcqqvrb.PlayerView>) {
       return (data as List)
               .map((e) => deserialize<_itcqqvrb.PlayerView>(e))
@@ -615,6 +648,7 @@ class Protocol extends _is.DatabaseSerializationManager
     return switch (type) {
       _ia5qc9mn.NpatView => 'NpatView',
       _ia5qc9mn.OgView => 'OgView',
+      _ia5qc9mn.XoView => 'XoView',
       _iicowcpr.FinishReview => 'FinishReview',
       _in8jhgnd.NpatAnswerStatus => 'NpatAnswerStatus',
       _ilkwrw46.NpatAnswerView => 'NpatAnswerView',
@@ -629,6 +663,8 @@ class Protocol extends _is.DatabaseSerializationManager
       _isao772d.OgGrade => 'OgGrade',
       _i03kydhs.OgPhase => 'OgPhase',
       _iicowcpr.PickLetter => 'PickLetter',
+      _iicowcpr.PlaceMark => 'PlaceMark',
+      _iwqzgobx.XoPhase => 'XoPhase',
       _ivv9pe6y.CreatedRoom => 'CreatedRoom',
       _i3og85at.Player => 'Player',
       _itcqqvrb.PlayerView => 'PlayerView',
@@ -658,6 +694,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'NpatView';
       case _ia5qc9mn.OgView():
         return 'OgView';
+      case _ia5qc9mn.XoView():
+        return 'XoView';
       case _iicowcpr.FinishReview():
         return 'FinishReview';
       case _in8jhgnd.NpatAnswerStatus():
@@ -686,6 +724,10 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'OgPhase';
       case _iicowcpr.PickLetter():
         return 'PickLetter';
+      case _iicowcpr.PlaceMark():
+        return 'PlaceMark';
+      case _iwqzgobx.XoPhase():
+        return 'XoPhase';
       case _ivv9pe6y.CreatedRoom():
         return 'CreatedRoom';
       case _i3og85at.Player():
@@ -740,6 +782,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'OgView') {
       return deserialize<_ia5qc9mn.OgView>(data['data']);
     }
+    if (dataClassName == 'XoView') {
+      return deserialize<_ia5qc9mn.XoView>(data['data']);
+    }
     if (dataClassName == 'FinishReview') {
       return deserialize<_iicowcpr.FinishReview>(data['data']);
     }
@@ -781,6 +826,12 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'PickLetter') {
       return deserialize<_iicowcpr.PickLetter>(data['data']);
+    }
+    if (dataClassName == 'PlaceMark') {
+      return deserialize<_iicowcpr.PlaceMark>(data['data']);
+    }
+    if (dataClassName == 'XoPhase') {
+      return deserialize<_iwqzgobx.XoPhase>(data['data']);
     }
     if (dataClassName == 'CreatedRoom') {
       return deserialize<_ivv9pe6y.CreatedRoom>(data['data']);
