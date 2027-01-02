@@ -136,6 +136,33 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the catalog sits in a two-column grid', (tester) async {
+    await _pumpApp(tester, rooms: FakeRoomRepository());
+    await _openGames(tester);
+
+    Finder tile(String name) => find.descendant(
+      of: find.byType(GamesScreen),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is GameCard && widget.tile && widget.name == name,
+      ),
+    );
+
+    final left = tester.getRect(tile('I Call On (Auto Mode)'));
+    final right = tester.getRect(tile('I Call On (O.G)'));
+    final below = tester.getRect(tile('X and O'));
+
+    // The first two share a row: level tops, the same width, side by side.
+    expect(left.top, moreOrLessEquals(right.top, epsilon: 1));
+    expect(left.width, moreOrLessEquals(right.width, epsilon: 1));
+    expect(left.right, lessThanOrEqualTo(right.left));
+
+    // The third starts the next row in the left column, right half open.
+    expect(below.top, greaterThanOrEqualTo(left.bottom));
+    expect(below.left, moreOrLessEquals(left.left, epsilon: 1));
+    expect(below.right, lessThan(right.right));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('back returns to the list', (tester) async {
     await _pumpApp(tester, rooms: FakeRoomRepository());
     await _openGames(tester);

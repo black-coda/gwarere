@@ -8,9 +8,9 @@ import '../../lobby/bloc/room_bloc.dart';
 import '../game_catalog.dart';
 import 'game_detail_screen.dart';
 
-/// Every game the app has, in one list of cards.
+/// Every game the app has, in one two-column grid of tiles.
 ///
-/// Tapping a card leaves the list for that game's own screen: what it is,
+/// Tapping a tile leaves the grid for that game's own screen: what it is,
 /// how it goes, what it pays, and the button that starts a room of it.
 class GamesScreen extends StatelessWidget {
   const GamesScreen({
@@ -83,19 +83,38 @@ class GamesScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: GSpace.md),
-                  for (final (index, game) in gameCatalog.indexed) ...[
-                    Enter(
-                      order: 2 + index,
-                      child: GameCard(
-                        name: game.name,
-                        playersLabel: game.playersLabel,
-                        character: game.sticker,
-                        onTap: () => _open(context, game),
+                  for (final (rowIndex, row) in _gridRows().indexed) ...[
+                    if (rowIndex > 0) const SizedBox(height: GSpace.sm),
+                    // The scroll view leaves the height unbounded, so the row
+                    // is given the height of its tallest tile to stretch into
+                    // and the two cards in it always match.
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final (column, (index, game)) in row.indexed) ...[
+                            if (column > 0) const SizedBox(width: GSpace.sm),
+                            Expanded(
+                              child: Enter(
+                                order: 2 + index,
+                                child: GameCard(
+                                  tile: true,
+                                  name: game.name,
+                                  playersLabel: game.playersLabel,
+                                  character: game.sticker,
+                                  onTap: () => _open(context, game),
+                                ),
+                              ),
+                            ),
+                          ],
+                          // An odd row keeps the empty half open, so the grid
+                          // stays two columns wide all the way down.
+                          if (row.length == 1) const Expanded(child: SizedBox()),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: GSpace.sm),
                   ],
-                  const SizedBox(height: GSpace.sm),
+                  const SizedBox(height: GSpace.md),
                   Enter(
                     order: 2 + gameCatalog.length,
                     child: const _MoreOnTheWay(),
@@ -110,7 +129,25 @@ class GamesScreen extends StatelessWidget {
   }
 }
 
-/// A quiet note under the list while the next games are still being built.
+/// The catalog as rows of two, each game keeping its index so the entrance
+/// order still runs left to right, top to bottom.
+///
+/// The rows are built by hand rather than with a `GridView`, because a grid
+/// that fixes each tile's height clips the name when the phone scales text
+/// up: a row sizes to its tallest tile instead.
+List<List<(int, GameEntry)>> _gridRows() => [
+  for (var start = 0; start < gameCatalog.length; start += 2)
+    [
+      for (
+        var index = start;
+        index < start + 2 && index < gameCatalog.length;
+        index++
+      )
+        (index, gameCatalog[index]),
+    ],
+];
+
+/// A quiet note under the grid while the next games are still being built.
 class _MoreOnTheWay extends StatelessWidget {
   const _MoreOnTheWay();
 

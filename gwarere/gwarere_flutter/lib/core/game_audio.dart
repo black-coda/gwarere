@@ -4,9 +4,8 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
 /// Asset tracks bundled with the app. The names say when each is used:
-/// a menu loop, the game-start sting, the in-game loop, and the track for the
-/// recap.
-const String kMenuTrack = 'audio/no_church_in_wild.mp3';
+/// the game-start sting, the in-game loop, and the track for the recap.
+/// The home/lobby state has no track and stays silent.
 const String kGameStartTrack = 'audio/game-start.mp3';
 const String kGameTrack = 'audio/during_game.mp3';
 const String kRecapTrack = 'audio/dont_use.wav';
@@ -72,10 +71,11 @@ enum _AudioMode { silent, menu, game, recap }
 
 /// Owns the app's music routing and mute state.
 ///
-/// The menu plays [kMenuTrack] in a loop. Entering a game plays the short
-/// [kGameStartTrack], then loops [kGameTrack]. Opening the recap swaps to
-/// [kRecapTrack] and closing it brings the game music back. Muting silences
-/// the current track without forgetting where playback was.
+/// The home/lobby state is silent: no track is bundled for it. Entering a
+/// game plays the short [kGameStartTrack], then loops [kGameTrack]. Opening
+/// the recap swaps to [kRecapTrack] and closing it brings the game music
+/// back. Muting silences the current track without forgetting where playback
+/// was.
 class GameAudio {
   GameAudio({
     GameAudioBackend? backend,
@@ -140,19 +140,18 @@ class GameAudio {
     });
   }
 
-  /// Starts the looping home/lobby track. Calling it again does nothing.
+  /// Switches to the home/lobby state, which plays no music. Any game or
+  /// recap track still running is stopped. Calling it again does nothing.
   Future<void> playMenuMusic() async {
     if (_backend == null || _mode == _AudioMode.menu) return;
     _introTimer?.cancel();
     _introTimer = null;
-    final token = ++_transition;
+    _transition++;
     _mode = _AudioMode.menu;
     _beforeRecap = null;
     await _invoke((backend) async {
       await backend.stopOneShot();
       await backend.stopLoop();
-      if (token != _transition) return;
-      await backend.playLoop(kMenuTrack);
     });
   }
 
@@ -232,11 +231,7 @@ class GameAudio {
         });
       case _AudioMode.menu:
         _mode = _AudioMode.menu;
-        await _invoke((backend) async {
-          await backend.stopLoop();
-          if (token != _transition) return;
-          await backend.playLoop(kMenuTrack);
-        });
+        await _invoke((backend) => backend.stopLoop());
       case _AudioMode.recap:
       case _AudioMode.silent:
         _mode = _AudioMode.silent;
@@ -252,7 +247,7 @@ class GameAudio {
     await _invoke((backend) => backend.setMuted(muted));
   }
 
-  /// Stops everything, including menu music.
+  /// Stops everything, including any recap or game music.
   Future<void> stopAll() async {
     if (_backend == null) return;
     _introTimer?.cancel();

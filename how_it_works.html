@@ -1552,7 +1552,7 @@ flowchart TD
             <li><strong>Everyone sees the same sticker:</strong> lobby stage, join banner, waiting rows, review answer cards, results columns, winner spotlight and recap bars all render <code>player.character</code> from the server view. Hash-based fallback characters are only for legacy/offline defaults, not for other players in a room.</li>
             <li><strong>Shared UI kit:</strong> <code>lib/ui/</code> holds reusable visual pieces such as <code>GameCharacter</code>/<code>StickerAvatar</code> (wobbo stickers), <code>GTextField</code> (per-glyph spring typing), <code>LetterTile</code>, <code>TimerRing</code>, <code>AnswerCard</code> (swipe with tappable buttons), <code>ScoreColumn</code>, buttons, banners and navigation pill.</li>
             <li><strong>Motion and accessibility:</strong> reduced-motion preferences shorten/skip animations; layouts are tested at 200% text scaling on small phones; wobbo characters carry semantic labels; every swipe has a button equivalent.</li>
-            <li><strong>Audio:</strong> <code>GameAudio</code> switches between the menu loop, game-start cue + gameplay loop, and recap track, with a mute toggle persisted across screens; the backend is abstracted so widget tests stay silent.</li>
+            <li><strong>Audio:</strong> <code>GameAudio</code> switches between the (silent) menu state, game-start cue + gameplay loop, and recap track, with a mute toggle persisted across screens; the backend is abstracted so widget tests stay silent.</li>
           </ul>
         </section>
 

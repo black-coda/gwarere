@@ -12,11 +12,12 @@ void main() {
     audio = GameAudio(backend: backend, gameStartDelay: Duration.zero);
   });
 
-  test('menu music loops while the lobby is open without restarting', () async {
+  test('the lobby stays silent and entering it once is enough', () async {
     await audio.playMenuMusic();
     await audio.playMenuMusic();
 
-    expect(backend.played, ['loop:$kMenuTrack']);
+    expect(backend.calls, ['stopOneShot', 'stopLoop']);
+    expect(backend.played, isEmpty);
   });
 
   test('a game plays the start sting and then loops the game track', () async {
@@ -48,14 +49,15 @@ void main() {
     },
   );
 
-  test('opening the recap from the menu returns to the menu track', () async {
+  test('opening the recap from the menu returns to silence', () async {
     await audio.playMenuMusic();
     await audio.enterRecap();
     backend.calls.clear();
 
     await audio.exitRecap();
 
-    expect(backend.played, ['loop:$kMenuTrack']);
+    expect(backend.played, isEmpty);
+    expect(backend.calls, ['stopLoop']);
   });
 
   test(
@@ -75,7 +77,7 @@ void main() {
     },
   );
 
-  test('leaving a game stops its loop but keeps menu music alive', () async {
+  test('leaving a game stops its loop but leaves the lobby silent', () async {
     await audio.playMenuMusic();
     backend.calls.clear();
 
